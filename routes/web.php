@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegacyPhotoController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\Preview\PreviewController;
 use Illuminate\Support\Facades\Route;
 use Spatie\Honeypot\ProtectAgainstSpam;
 
@@ -59,3 +60,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/cv/edit', [CvsController::class, 'edit'])->name('cv.edit');
     Route::patch('/cv', [CvsController::class, 'update'])->name('cv.update');
 });
+
+if (app()->isLocal()) {
+    Route::prefix('preview')->name('preview.')->group(function () {
+        Route::get('/', [PreviewController::class, 'home'])->name('home');
+        Route::get('/portfolio', [PreviewController::class, 'portfolio'])->name('portfolio');
+        Route::get('/portfolio/{series}', [PreviewController::class, 'series'])->name('series');
+    });
+}

@@ -1,0 +1,160 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-ink: #231f20; /* The black of the logo. */
+  --color-slate: #69676b;
+  --color-mist: #e9e7e6;
+
+  --spacing-edge: clamp(1.25rem, 4vw, 4rem);
+  --container-page: 90rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-montserrat);
+}
+
+@utility title {
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* Every page shares these left and right edges with the logo. */
+@utility page-width {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-edge);
+}
+
+@utility page-title {
+  font-size: clamp(1.75rem, 5vw, 3.75rem);
+  font-weight: 200;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+@utility quiet-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color 200ms;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility statement {
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+
+  & p + p {
+    margin-top: 1.1em;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  :root:has(dialog[open], [popover]:popover-open) {
+    overflow: hidden;
+  }
+
+  img {
+    background-color: var(--color-mist);
+  }
+}
+
+@layer components {
+  /* One row of a series. It is as wide as its photos allow: never taller than the screen, never enlarged. */
+  .hang-row {
+    display: grid;
+    gap: 0.75rem;
+
+    @media (width >= 48rem) {
+      display: flex;
+      gap: 1.5rem;
+      width: min(100%, var(--ratio) * 84svh, var(--native) * 1px);
+
+      & > * {
+        flex: var(--photo-ratio) 1 0;
+      }
+    }
+  }
+
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+
+    &:focus {
+      outline: none;
+    }
+
+    &::backdrop {
+      background: var(--color-white);
+    }
+  }
+
+  .viewer-strip {
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    & > * {
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+    }
+
+    & img {
+      width: auto;
+      height: auto;
+      max-width: min(100%, var(--native) * 1px);
+      max-height: 100%;
+      background: none;
+    }
+  }
+}
+
+/* The photo a visitor picks travels to its place on the next page. Everything else stays still. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 450ms;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+  }
+}

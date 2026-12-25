@@ -42,6 +42,11 @@ class Photo extends Media
         return "{$this->uuid}/{$this->name}-{$width}.webp";
     }
 
+    public function ratio(): float
+    {
+        return round($this->width / $this->height, 4);
+    }
+
     /**
      * The address of the largest web size.
      */
