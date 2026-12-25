@@ -9,17 +9,14 @@
         <div class="underline"></div>
       </div>
       <div class="row">
-        @forelse ($categories as $category)
-          {{-- <div class="col-sm-12 col-md-6 col-lg-4 p-0 category"> --}}
+        @forelse ($allSeries as $series)
           <div class="category">
-            <a href="/portfolio/{{ $category->category_slug }}">
+            <a href="{{ route('portfolio.show', $series) }}">
               <div class="category-image">
-                <img class="w-100 h-100"
-                     src="{{ asset('storage/uploads/'.$category->category_slug.'/'.$category->cover_photo_url) }}"
-                     alt="">
+                <x-photo :photo="$series->cover" sizes="(min-width: 768px) 356px, 100vw" class="w-100 h-100"/>
               </div>
               <div class="category-title-overlay d-flex justify-content-center align-items-center">
-                <h4 class="text-uppercase text-center text-white m-0 p-0">{{ $category->name }}</h4>
+                <h4 class="text-uppercase text-center text-white m-0 p-0">{{ $series->title }}</h4>
               </div>
             </a>
           </div>

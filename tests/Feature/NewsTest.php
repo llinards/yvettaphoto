@@ -1,232 +1,117 @@
 <?php
 
-use App\Models\News;
+use App\Models\Photo;
+use App\Models\Post;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
-use function Pest\Laravel\assertDatabaseHas;
-use function Pest\Laravel\assertDatabaseMissing;
+use function Pest\Laravel\assertDatabaseEmpty;
+use function Pest\Laravel\assertModelExists;
+use function Pest\Laravel\assertModelMissing;
 use function Pest\Laravel\delete;
+use function Pest\Laravel\freezeSecond;
 use function Pest\Laravel\get;
 use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
-it('opens the news list', function () {
+it('opens the news list, create and edit pages', function () {
     signIn();
-    $response = get(route('news.index'));
+    $post = Post::factory()->create();
 
-    $response->assertSuccessful();
+    get(route('admin.posts.index'))->assertSuccessful()->assertSee($post->title);
+    get(route('admin.posts.create'))->assertSuccessful();
+    get(route('admin.posts.edit', $post))->assertSuccessful()->assertSee($post->title);
 });
 
-it('opens the create news page', function () {
+it('publishes news with several photos', function () {
+    freezeSecond();
+    fakePhotoDisks();
     signIn();
-    $response = get(route('news.create'));
-
-    $response->assertSuccessful();
-});
-
-it('creates news with several photos', function () {
-    Storage::fake('public');
-    signIn();
-    $files = [
-        UploadedFile::fake()->image('test1.jpg', 1920, 1080),
-        UploadedFile::fake()->image('test2.jpg', 1920, 1080),
+    $photos = [
+        uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1920, 1080), 'photos'),
+        uploadTemporarily(UploadedFile::fake()->image('two.jpg', 1920, 1080), 'photos'),
     ];
 
-    $uploadedFiles = [];
-    foreach ($files as $file) {
-        $uploadedFiles[] = uploadTemporarily($file, 'multiple-images');
-    }
+    $response = post(route('admin.posts.store'), ['title' => 'Test News', 'body' => 'Text of the news', 'photos' => $photos]);
 
-    $response = post(route('news.store'), [
-        'news-title' => 'Test News',
-        'description-textarea' => 'Description for test news',
-        'multiple-images' => $uploadedFiles,
-    ]);
-
-    $response->assertSessionHas([
-        'success' => 'Ziņa pievienota!',
-    ]);
-
-    foreach ($uploadedFiles as $uploadedFile) {
-        Storage::disk('public')->assertExists('uploads/news/'.basename($uploadedFile));
-    }
-
-    assertDatabaseHas('news', [
-        'title' => 'Test News',
-        'description' => 'Description for test news',
-    ]);
-
-    foreach ($uploadedFiles as $uploadedFile) {
-        assertDatabaseHas('news_images', [
-            'news_id' => News::first()->id,
-            'image_location' => basename($uploadedFile),
-        ]);
-    }
+    $response->assertRedirect(route('admin.posts.index'))->assertSessionHas('success', 'Ziņa pievienota!');
+    $post = Post::sole();
+    expect($post)->title->toBe('Test News')->body->toBe('Text of the news')->published_at->toEqual(now());
+    expect($post->photos)->toHaveCount(2);
 });
 
 it('requires a title, text and photos for news', function () {
     signIn();
-    $response = post(route('news.store'), [
-        'news-title' => '',
-        'description-textarea' => '',
-        'multiple-images' => [],
-    ]);
+
+    $response = post(route('admin.posts.store'), ['title' => '', 'body' => '', 'photos' => []]);
 
     $response->assertSessionHasErrors([
-        'news-title' => 'Nav ievadīts virsraksts!',
-        'description-textarea' => 'Nav ievadīts teksts!',
-        'multiple-images' => 'Nav pievienotas bildes!',
+        'title' => 'Nav ievadīts virsraksts!',
+        'body' => 'Nav ievadīts teksts!',
+        'photos' => 'Nav pievienotas bildes!',
     ]);
+    assertDatabaseEmpty('posts');
 });
 
 it('rejects a title longer than 100 characters', function () {
     signIn();
-    $response = post(route('news.store'), [
-        'news-title' => str_repeat('a', 101),
-    ]);
 
-    $response->assertSessionHasErrors([
-        'news-title' => 'Virsrakts ir pārāk garš! Maksimālais simbolu skaits ir 100.',
-    ]);
+    $response = post(route('admin.posts.store'), ['title' => str_repeat('a', 101)]);
+
+    $response->assertSessionHasErrors(['title' => 'Virsrakts ir pārāk garš! Maksimālais simbolu skaits ir 100.']);
 });
 
-it('shows news on the public page', function () {
-    Storage::fake('public');
+it('updates news and adds photos to the existing ones', function () {
+    fakePhotoDisks();
     signIn();
-    $news = News::factory()->create();
-    $response = get('/news');
+    $post = Post::factory()->create();
+    $existing = Photo::factory()->for($post, 'model')->create();
+    $photo = uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1920, 1080), 'photos');
 
-    $response->assertSuccessful();
-    $response->assertSeeText($news->title);
-    $response->assertSeeText($news->description);
-});
+    $response = patch(route('admin.posts.update', $post), ['title' => 'Updated News', 'body' => 'Updated text', 'photos' => [$photo]]);
 
-it('opens the edit news page', function () {
-    signIn();
-    $news = News::factory()->create();
-    $response = get(route('news.edit', $news));
-
-    $response->assertSuccessful();
-});
-
-it('updates news and adds photos', function () {
-    Storage::fake('public');
-    signIn();
-    $news = News::factory()->create();
-    $files = [
-        UploadedFile::fake()->image('test1.jpg', 1920, 1080),
-        UploadedFile::fake()->image('test2.jpg', 1920, 1080),
-    ];
-
-    $uploadedFiles = [];
-    foreach ($files as $file) {
-        $uploadedFiles[] = uploadTemporarily($file, 'multiple-images');
-    }
-
-    $response = patch(route('news.update', $news), [
-        'news-id' => $news->id,
-        'news-title' => 'Updated News',
-        'description-textarea' => 'Updated description for test news',
-        'multiple-images' => $uploadedFiles,
-    ]);
-
-    $response->assertSessionHas([
-        'success' => 'Ziņa atjaunota!',
-    ]);
-
-    foreach ($uploadedFiles as $uploadedFile) {
-        Storage::disk('public')->assertExists('uploads/news/'.basename($uploadedFile));
-    }
-
-    assertDatabaseHas('news', [
-        'id' => $news->id,
-        'title' => 'Updated News',
-        'description' => 'Updated description for test news',
-    ]);
-
-    foreach ($uploadedFiles as $uploadedFile) {
-        assertDatabaseHas('news_images', [
-            'news_id' => $news->id,
-            'image_location' => basename($uploadedFile),
-        ]);
-    }
+    $response->assertSessionHas('success', 'Ziņa atjaunota!');
+    expect($post->refresh())->title->toBe('Updated News')->body->toBe('Updated text');
+    expect($post->photos)->toHaveCount(2)->first()->id->toBe($existing->id);
 });
 
 it('requires a title and text when updating news', function () {
     signIn();
-    $news = News::factory()->create();
+    $post = Post::factory()->create(['title' => 'Unchanged']);
 
-    $response = patch(route('news.update', $news), [
-        'news-id' => $news->id,
-        'news-title' => '',
-        'description-textarea' => '',
-    ]);
+    $response = patch(route('admin.posts.update', $post), ['title' => '', 'body' => '']);
 
-    $response->assertSessionHasErrors([
-        'news-title' => 'Nav ievadīts virsraksts!',
-        'description-textarea' => 'Nav ievadīts teksts!',
-    ]);
-
+    $response->assertSessionHasErrors(['title' => 'Nav ievadīts virsraksts!', 'body' => 'Nav ievadīts teksts!']);
+    expect($post->refresh()->title)->toBe('Unchanged');
 });
 
 it('deletes one photo from news', function () {
-    Storage::fake('public');
+    fakePhotoDisks();
     signIn();
-    $news = News::factory()->create();
-    $image = $news->images()->create([
-        'image_location' => 'test.jpg',
-    ]);
-    Storage::disk('public')->put('uploads/news/test.jpg', 'photo');
+    $photo = Photo::factory()->for(Post::factory(), 'model')->create();
 
-    $response = delete(route('news.image.destroy', $image));
+    delete(route('admin.photos.destroy', $photo))->assertSessionHas('success', 'Bilde izdzēsta!');
 
-    $response->assertSessionHas([
-        'success' => 'Bilde dzēsta',
-    ]);
-
-    Storage::disk('public')->assertMissing('uploads/news/test.jpg');
-
-    assertDatabaseMissing('news_images', [
-        'id' => $image->id,
-        'image_location' => 'test.jpg',
-    ]);
+    assertModelMissing($photo);
+    assertModelExists($photo->model);
 });
 
 it('deletes news with its photos', function () {
-    Storage::fake('public');
+    fakePhotoDisks();
     signIn();
-    $news = News::factory()->create();
-    $image = $news->images()->create([
-        'image_location' => 'test.jpg',
-    ]);
-    Storage::disk('public')->put('uploads/news/test.jpg', 'photo');
+    $photo = Photo::factory()->for(Post::factory(), 'model')->create();
 
-    $response = delete(route('news.destroy', $news));
+    delete(route('admin.posts.destroy', $photo->model))->assertSessionHas('success', 'Ziņa izdzēsta!');
 
-    $response->assertSessionHas([
-        'success' => 'Ziņa izdzēsta!',
-    ]);
-
-    Storage::disk('public')->assertMissing('uploads/news/test.jpg');
-
-    assertDatabaseMissing('news', [
-        'id' => $news->id,
-        'title' => $news->title,
-        'description' => $news->description,
-    ]);
-
-    assertDatabaseMissing('news_images', [
-        'id' => $image->id,
-        'image_location' => 'test.jpg',
-    ]);
+    assertModelMissing($photo->model);
+    assertModelMissing($photo);
 });
 
-it('lists the newest news first', function () {
-    News::factory()->count(2)->sequence(
-        ['title' => 'Older news', 'created_at' => now()->subYear()],
-        ['title' => 'Newer news', 'created_at' => now()->subDay()],
-    )->create();
+it('shows visitors the newest news first, with text and photos', function () {
+    Post::factory()->create(['title' => 'Older news', 'published_at' => now()->subYear()]);
+    $post = Post::factory()->create(['title' => 'Newer news', 'body' => '<p>In the <em>gallery</em></p>', 'published_at' => '2026-03-05 12:00:00']);
+    Photo::factory()->for($post, 'model')->create(['file_name' => 'gallery.jpg']);
 
-    get('/news')->assertSuccessful()->assertSeeTextInOrder(['Newer news', 'Older news']);
+    get('/news')
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Newer news', '<p>In the <em>gallery</em></p>', '05/03/2026', 'gallery-1600.webp', 'Older news'], false);
 });

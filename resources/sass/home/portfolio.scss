@@ -4,6 +4,11 @@
   position: relative;
 }
 
+.category-image img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
 .category a:hover,
 .category a:active {
   text-decoration: none;

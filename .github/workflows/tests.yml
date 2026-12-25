@@ -16,7 +16,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: exif, gd, pdo_sqlite
+          extensions: exif, gd, imagick, pdo_sqlite
           coverage: none
 
       - run: composer install --no-interaction --prefer-dist

@@ -1,15 +1,15 @@
 <?php
 
-use App\Models\Category;
-use App\Models\CategoryImage;
+use App\Models\Photo;
+use App\Models\Series;
 
 use function Pest\Laravel\get;
 
 it('lists the newest series first', function () {
-    Category::factory()->count(3)->sequence(
-        ['name' => 'Middle series', 'created_at' => now()->subDays(2)],
-        ['name' => 'Oldest series', 'created_at' => now()->subDays(3)],
-        ['name' => 'Newest series', 'created_at' => now()->subDay()],
+    Series::factory()->count(3)->sequence(
+        ['title' => 'Oldest series'],
+        ['title' => 'Middle series'],
+        ['title' => 'Newest series'],
     )->create();
 
     $response = get('/portfolio');
@@ -21,20 +21,26 @@ it('says so when there are no series', function () {
     get('/portfolio')->assertSuccessful()->assertSeeText('At the moment portfolio section is empty.');
 });
 
-it('shows a series with its text and only its own photos in upload order', function () {
-    $series = Category::factory()->create(['name' => 'Spring', 'category_slug' => 'spring', 'description' => '<p>First <em>light</em></p>']);
-    CategoryImage::factory()->for($series)->count(2)->sequence(
-        ['image_name' => 'first.jpg', 'alt_attribute' => 'A birch at dawn'],
-        ['image_name' => 'second.jpg', 'title' => 'Thaw'],
+it('shows a series with its text and only its own photos in order', function () {
+    $series = Series::factory()->create(['title' => 'Spring', 'description' => '<p>First <em>light</em></p>']);
+    Photo::factory()->for($series, 'model')->count(2)->sequence(
+        ['file_name' => 'second.jpg', 'title' => 'Thaw', 'order_column' => 2],
+        ['file_name' => 'first.jpg', 'alt' => 'A birch at dawn', 'order_column' => 1],
     )->create();
-    CategoryImage::factory()->create(['image_name' => 'other-series.jpg']);
+    Photo::factory()->create(['file_name' => 'other-series.jpg']);
 
     $response = get('/portfolio/spring');
 
     $response->assertSuccessful()
         ->assertSee('<p>First <em>light</em></p>', false)
-        ->assertSeeInOrder(['storage/uploads/spring/first.jpg', 'A birch at dawn', 'storage/uploads/spring/second.jpg', 'Thaw'])
-        ->assertDontSee('other-series.jpg');
+        ->assertSeeInOrder(['first-1600.webp', 'A birch at dawn', 'second-1600.webp', 'Thaw'])
+        ->assertDontSee('other-series');
+});
+
+it('hides photos that are still being processed', function () {
+    $photo = Photo::factory()->processing()->create(['file_name' => 'unfinished.jpg']);
+
+    get(route('portfolio.show', $photo->model))->assertSuccessful()->assertDontSee('unfinished')->assertDontSee('apstrādāta');
 });
 
 it('shows the not found page for an unknown series', function () {

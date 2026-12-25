@@ -1,4 +1,6 @@
-<textarea class="form-control" id="description-textarea" name="description-textarea"
+@props(['name' => 'description-textarea'])
+
+<textarea class="form-control" id="{{ $name }}" name="{{ $name }}"
           rows="3">{{$slot}}</textarea>
 
 <script type="module">
@@ -26,6 +28,6 @@
     },
   };
 
-  ClassicEditor.create(document.querySelector('#description-textarea'), editorConfig);
+  ClassicEditor.create(document.getElementById('{{ $name }}'), editorConfig);
 </script>
 

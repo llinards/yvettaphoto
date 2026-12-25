@@ -33,7 +33,6 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
@@ -45,6 +44,26 @@ return [
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
+        ],
+
+        'originals' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/originals'),
+            'throw' => true,
+        ],
+
+        'photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/photos'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/photos',
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
+        'legacy' => [
+            'driver' => 'local',
+            'root' => env('LEGACY_FILES_PATH', storage_path('app/private/legacy')),
+            'throw' => true,
         ],
 
         's3' => [

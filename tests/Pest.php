@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
@@ -25,14 +26,29 @@ function signIn(): User
     return $user;
 }
 
-/**
- * Uploads a file the way the admin's upload field does and returns its temporary path.
- */
-function uploadTemporarily(UploadedFile $file, string $field = 'single-image'): string
+function fakePhotoDisks(): void
 {
-    $payload = $field === 'multiple-images' ? [$file] : $file;
+    Storage::fake('local');
+    Storage::fake('originals');
+    Storage::fake('photos');
+}
 
-    return post(route('image_temporary.store'), [$field => $payload])->assertSuccessful()->content();
+/**
+ * Uploads a file the way the admin's upload field does and returns the reference its form sends back.
+ */
+function uploadTemporarily(UploadedFile $file, string $field = 'photo'): string
+{
+    $payload = $field === 'photos' ? [$file] : $file;
+
+    return post(route('admin.uploads.store'), [$field => $payload])->assertSuccessful()->content();
+}
+
+/**
+ * Reads an image from a disk with Imagick, which also sees its embedded details.
+ */
+function imageOn(string $disk, string $path): Imagick
+{
+    return new Imagick(Storage::disk($disk)->path($path));
 }
 
 /**

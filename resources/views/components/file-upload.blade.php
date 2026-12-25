@@ -1,36 +1,18 @@
-<input type="file" class="form-control-file" name="{{($type === 'single-image') ? $type : $type.'[]'}}" id="{{$type}}">
+@props(['name', 'multiple' => false])
+
+<input type="file" class="form-control-file" name="{{ $multiple ? $name.'[]' : $name }}" id="{{ $name }}" @if ($multiple) multiple @endif>
 
 <script type="module">
-  const fileUpload = document.getElementById('{{$type}}');
-  const fileId = fileUpload.getAttribute('id');
-  FilePond.registerPlugin(FilePondPluginFileValidateType);
-  FilePond.registerPlugin(FilePondPluginFileValidateSize);
-  FilePond.registerPlugin(FilePondPluginImagePreview);
+  FilePond.registerPlugin(FilePondPluginFileValidateType, FilePondPluginFileValidateSize, FilePondPluginImagePreview);
 
-  const options = {
+  FilePond.create(document.getElementById('{{ $name }}'), {
     server: {
-      url: '/admin/bildes/temp/upload',
-      headers: {
-        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-      }
+      url: '{{ route('admin.uploads.store') }}',
+      headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'},
     },
-    maxFileSize: '1MB',
-    allowImagePreview: true,
+    maxFileSize: '100MB',
     acceptedFileTypes: ['image/*'],
-  };
-
-  const optionsConfig = {
-    "single-image": {
-      labelIdle: 'Pievienot bildi',
-    },
-    "multiple-images": {
-      labelIdle: 'Pievienot bildes',
-      allowMultiple: true,
-      allowReorder: true,
-    }
-  }
-  if (optionsConfig[fileId]) {
-    Object.assign(options, optionsConfig[fileId]);
-  }
-  FilePond.create(fileUpload, options);
+    allowReorder: true,
+    labelIdle: '{{ $multiple ? 'Pievienot bildes' : 'Pievienot bildi' }}',
+  });
 </script>

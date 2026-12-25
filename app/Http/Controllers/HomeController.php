@@ -2,19 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
+use App\Models\Site;
+use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
 {
-    public function getAllCategories()
+    public function __invoke(): View
     {
-        $categories = Category::latest()->get();
-
-        return view('pages.portfolio', compact('categories'));
-    }
-
-    public function getAllCategoryImages(Category $category)
-    {
-        return view('pages.photos', compact('category'));
+        return view('pages.index', ['cover' => Site::current()->cover()->ready()->first()]);
     }
 }
