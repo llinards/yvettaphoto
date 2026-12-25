@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the run of an older one, so an older version is never deployed last.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -53,3 +58,13 @@ jobs:
           name: browser-screenshots
           path: tests/Browser/Screenshots
           if-no-files-found: ignore
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref_name == 'modernize'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Laravel Cloud
+        run: curl --fail --silent --show-error --output /dev/null --request POST --url-query "commit_hash=$GITHUB_SHA" "$DEPLOY_HOOK"
+        env:
+          DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
