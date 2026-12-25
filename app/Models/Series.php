@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasPhotos;
 use App\Models\Concerns\HasPosition;
+use App\Models\Concerns\HasSearchDescription;
+use App\Support\RichText;
 use Database\Factories\SeriesFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,11 +22,16 @@ use Spatie\MediaLibrary\HasMedia;
 class Series extends Model implements HasMedia
 {
     /** @use HasFactory<SeriesFactory> */
-    use HasFactory, HasFixedSlug, HasPhotos, HasPosition;
+    use HasFactory, HasFixedSlug, HasPhotos, HasPosition, HasSearchDescription;
 
     public function fullTitle(): string
     {
         return implode(' / ', array_filter([$this->title, $this->title_lv]));
+    }
+
+    public function automaticSearchDescription(): string
+    {
+        return RichText::excerpt($this->description ?? $this->description_lv) ?: "{$this->fullTitle()}: a photo series by ".Site::current()->name.'.';
     }
 
     /**

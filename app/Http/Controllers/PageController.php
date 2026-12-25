@@ -7,6 +7,8 @@ use App\Enums\SectionType;
 use App\Models\Page;
 use App\Models\Section;
 use App\Models\Site;
+use App\Support\Seo\PageMeta;
+use App\Support\Seo\StructuredData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 
@@ -21,8 +23,16 @@ class PageController extends Controller
 
         $sections = $page->sections()->where('is_visible', true)->with(['cover' => fn ($photo) => $photo->ready()])->get();
 
+        $site = Site::current();
+
         return view($page->type === PageType::Contact ? 'pages.contact' : 'pages.page', [
-            'site' => Site::current(),
+            'meta' => new PageMeta(
+                $page->menuLabel(),
+                $page->searchDescription(),
+                $sections->pluck('cover')->first(filled(...)),
+                schema: [(new StructuredData($site))->breadcrumbs([$page->menuLabel() => $page->url()])],
+            ),
+            'site' => $site,
             'page' => $page,
             'rows' => $this->rows($sections),
         ]);

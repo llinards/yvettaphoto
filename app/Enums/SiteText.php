@@ -7,6 +7,7 @@ namespace App\Enums;
  */
 enum SiteText: string
 {
+    case Profession = 'profession';
     case NewSeries = 'new_series';
     case AllSeries = 'all_series';
     case LatestNews = 'latest_news';
@@ -25,6 +26,7 @@ enum SiteText: string
     public function default(): string
     {
         return match ($this) {
+            self::Profession => 'Latvian fine art photographer',
             self::NewSeries => 'New series',
             self::AllSeries => 'See all series',
             self::LatestNews => 'Latest news',
@@ -45,6 +47,7 @@ enum SiteText: string
     public function label(): string
     {
         return match ($this) {
+            self::Profession => 'Google virsraksts aiz vārda',
             self::NewSeries => 'Virsraksts virs jaunākajām sērijām',
             self::AllSeries => 'Saite uz visām sērijām',
             self::LatestNews => 'Virsraksts virs jaunākās ziņas',

@@ -71,6 +71,29 @@ class Photo extends Media
         return $this->urlForWidth(max($this->web_widths ?? throw new LogicException("Photo {$this->id} has no web sizes yet.")));
     }
 
+    /**
+     * The whole photo as a JPEG for shared links, because not every app can show WebP.
+     */
+    public function sharePath(): string
+    {
+        return "{$this->uuid}/{$this->name}-share.jpg";
+    }
+
+    public function shareUrl(): string
+    {
+        return Storage::disk((string) $this->conversions_disk)->url($this->sharePath());
+    }
+
+    /**
+     * @return array{int, int} The width and height, at most 1200 pixels on the longest side.
+     */
+    public function shareSize(): array
+    {
+        $scale = min(1, 1200 / max($this->width, $this->height));
+
+        return [(int) round($this->width * $scale), (int) round($this->height * $scale)];
+    }
+
     public function srcset(): string
     {
         return collect($this->web_widths)

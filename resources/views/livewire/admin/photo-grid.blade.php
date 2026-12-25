@@ -41,7 +41,7 @@
           @endif
         </flux:text>
         <flux:input wire:model="title" label="Nosaukums"/>
-        <flux:textarea wire:model="alt" rows="3" label="Attēla apraksts" description="Ko bildē redz, vienā teikumā angliski. To izmanto Google un cilvēki, kuri bildi neredz."/>
+        <flux:textarea wire:model="alt" rows="3" label="Attēla apraksts" description="Nav obligāts. Ko bildē redz, vienā teikumā angliski. To izmanto Google un cilvēki, kuri bildi neredz."/>
         <div class="flex justify-end gap-2">
           <flux:modal.close><flux:button variant="ghost">Atcelt</flux:button></flux:modal.close>
           <flux:button type="submit" variant="primary">Saglabāt</flux:button>

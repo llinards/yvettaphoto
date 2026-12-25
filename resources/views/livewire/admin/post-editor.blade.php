@@ -17,7 +17,7 @@
     </x-admin.group>
 
     <x-admin.group title="Meklētājiem">
-      <x-admin.search-description/>
+      <x-admin.search-description :automatic="$post->automaticSearchDescription()"/>
     </x-admin.group>
 
     <div class="border-t border-zinc-200 pt-6">

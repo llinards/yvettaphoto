@@ -23,12 +23,14 @@ class HomeEditor extends Component
 
     public ?string $intro = null;
 
+    public ?string $search_description = null;
+
     public CoverTone $cover_tone = CoverTone::Dark;
 
     public function mount(): void
     {
         $this->site = Site::current();
-        $this->fill($this->site->only('name', 'intro', 'cover_tone'));
+        $this->fill($this->site->only('name', 'intro', 'search_description', 'cover_tone'));
     }
 
     public function save(): void
@@ -36,12 +38,14 @@ class HomeEditor extends Component
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'intro' => ['nullable', 'string', 'max:255'],
+            'search_description' => ['nullable', 'string', 'max:300'],
             ...$this->siteTextRules(),
         ]);
 
         $this->site->update([
             'name' => trim($this->name),
             'intro' => $this->textOrNull($this->intro),
+            'search_description' => $this->textOrNull($this->search_description),
             'cover_tone' => $this->cover_tone,
         ]);
 
@@ -52,11 +56,14 @@ class HomeEditor extends Component
 
     public function render(): View
     {
-        return view('livewire.admin.home-editor', ['texts' => $this->editableSiteTexts()]);
+        return view('livewire.admin.home-editor', [
+            'texts' => [SiteText::NewSeries, SiteText::AllSeries, SiteText::LatestNews],
+            'searchTexts' => [SiteText::Profession],
+        ]);
     }
 
     protected function editableSiteTexts(): array
     {
-        return [SiteText::NewSeries, SiteText::AllSeries, SiteText::LatestNews];
+        return [SiteText::NewSeries, SiteText::AllSeries, SiteText::LatestNews, SiteText::Profession];
     }
 }

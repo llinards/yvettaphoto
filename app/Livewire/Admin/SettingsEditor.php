@@ -25,15 +25,13 @@ class SettingsEditor extends Component
 
     public ?string $footer = null;
 
-    public ?string $search_description = null;
-
     /** @var array<int, array{label: string, url: string}> */
     public array $links = [];
 
     public function mount(): void
     {
         $this->site = Site::current();
-        $this->fill($this->site->only('contact_email', 'accent_color', 'footer', 'search_description'));
+        $this->fill($this->site->only('contact_email', 'accent_color', 'footer'));
         $this->links = $this->site->links ?? [];
     }
 
@@ -54,7 +52,6 @@ class SettingsEditor extends Component
             'contact_email' => ['required', 'email', 'max:255'],
             'accent_color' => ['required', 'hex_color', 'size:7'],
             'footer' => ['nullable', 'string', 'max:2000'],
-            'search_description' => ['nullable', 'string', 'max:300'],
             'links.*.label' => ['required', 'string', 'max:50'],
             'links.*.url' => ['required', 'url:http,https', 'max:255'],
             ...$this->siteTextRules(),
@@ -64,7 +61,6 @@ class SettingsEditor extends Component
             'contact_email' => $this->contact_email,
             'accent_color' => $this->accent_color,
             'footer' => $this->textOrNull($this->footer),
-            'search_description' => $this->textOrNull($this->search_description),
             'links' => array_map(fn (array $link): array => Arr::only($link, ['label', 'url']), $this->links),
         ]);
 

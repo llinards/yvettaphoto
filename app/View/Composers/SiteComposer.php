@@ -14,7 +14,7 @@ class SiteComposer
     public function compose(View $view): void
     {
         $view->with([
-            'site' => Site::current()->load(['logo' => fn ($logo) => $logo->ready()]),
+            'site' => Site::current()->load(['logo' => fn ($logo) => $logo->ready(), 'cover' => fn ($cover) => $cover->ready()]),
             'menu' => Page::inMenu()->get(),
         ]);
     }

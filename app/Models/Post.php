@@ -4,29 +4,25 @@ namespace App\Models;
 
 use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasSearchDescription;
+use App\Support\RichText;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 
 #[Fillable(['title', 'body', 'published_at', 'is_visible', 'search_description'])]
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
-    use HasFactory, HasFixedSlug, HasPhotos;
+    use HasFactory, HasFixedSlug, HasPhotos, HasSearchDescription;
 
-    /**
-     * The beginning of the text, without its formatting.
-     */
-    public function excerpt(int $length = 160): string
+    public function automaticSearchDescription(): string
     {
-        $text = html_entity_decode(strip_tags((string) preg_replace('~</(p|li|h\d|blockquote)>|<br\s*/?>~', ' ', $this->body)));
-
-        return Str::limit(Str::squish($text), $length, '…', preserveWords: true);
+        return RichText::excerpt($this->body) ?: $this->title;
     }
 
     /**

@@ -28,6 +28,20 @@ final class LegacyText
     }
 
     /**
+     * Two news posts link to series pages that never existed under that address.
+     */
+    public static function repairLinks(string $html): string
+    {
+        return str_replace([
+            'https://yvettaphoto.com/portfolio/the-familiar-obscured"',
+            'https://yvettaphoto.com/portfolio/upside-down"',
+        ], [
+            '/portfolio/the-familiar-obscured-pazistamais-nezinams"',
+            '/portfolio"',
+        ], $html);
+    }
+
+    /**
      * The old CV lined entries of the same year up with spaces. Here they are a list under their year, and bold lines are headings.
      */
     public static function tidyCv(?string $html): ?string
@@ -39,7 +53,7 @@ final class LegacyText
 
         $cv = collect($matches[1])->chunkWhile(fn (string $line): bool => ! $isHeading($line))->map(function (Collection $chapter) use ($isHeading, $hasYear): string {
             [$headings, $entries] = $chapter->partition($isHeading);
-            $heading = $headings->map(fn (string $line): string => '<h3>'.Str::between($line, '<strong>', '</strong>').'</h3>')->implode('');
+            $heading = $headings->map(fn (string $line): string => '<h2>'.Str::between($line, '<strong>', '</strong>').'</h2>')->implode('');
 
             if ($entries->every($hasYear)) {
                 return $heading.$entries->map(fn (string $line): string => "<p>{$line}</p>")->implode('');

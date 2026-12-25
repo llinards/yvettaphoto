@@ -18,13 +18,13 @@ it('makes several web sizes, none larger than 2560 pixels', function () {
 
     $web = imageOn('photos', $photo->webPath(max($photo->web_widths)));
     expect([$web->getImageFormat(), $web->getImageWidth(), $web->getImageHeight()])->toBe(['WEBP', 2560, 1707]);
-    expect($photo->web_widths)->toBe([480, 800, 1200, 1600, 2048, 2560]);
+    expect($photo->web_widths)->toBe([320, 480, 800, 1200, 1600, 2048, 2560]);
 });
 
 it('does not enlarge a small photo', function () {
     $photo = addToSeries(UploadedFile::fake()->image('small.jpg', 600, 600));
 
-    expect($photo->web_widths)->toBe([480, 600]);
+    expect($photo->web_widths)->toBe([320, 480, 600]);
     expect(imageOn('photos', $photo->webPath(600))->getImageWidth())->toBe(600);
 });
 
@@ -47,7 +47,7 @@ it('keeps the colour profile and removes location and camera details from the we
     $photo = addToSeries(UploadedFile::fake()->createWithContent('photo.jpg', $source->getImageBlob()));
 
     $files = Storage::disk('photos')->allFiles();
-    expect($files)->toHaveCount(3);
+    expect($files)->toHaveCount(5);
     foreach ($files as $file) {
         expect(array_keys(imageOn('photos', $file)->getImageProfiles()))->toBe(['icc']);
     }

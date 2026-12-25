@@ -4,7 +4,7 @@
   <div data-strip class="viewer-strip" tabindex="-1">
     @foreach ($photos as $photo)
       <figure class="flex flex-col items-center justify-center px-0 pt-16 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:px-24">
-        <x-photo :photo="$photo" sizes="100vw" loading="lazy" style="--native: {{ $photo->width }}"/>
+        <x-photo :photo="$photo" :alt="$photo->alt ?? $title.', photo '.$loop->iteration" sizes="100vw" loading="lazy" style="--native: {{ $photo->width }}"/>
         @if ($photo->title)
           <figcaption class="mt-3 line-clamp-2 h-10 max-w-[60ch] px-edge text-center text-sm text-balance text-slate">{{ $photo->title }}</figcaption>
         @endif

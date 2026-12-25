@@ -5,6 +5,7 @@ use App\Http\Controllers\LegacyPhotoController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\SearchEngineController;
 use App\Http\Middleware\UseLatvian;
 use App\Livewire\Admin\HomeEditor;
 use App\Livewire\Admin\PageEditor;
@@ -21,6 +22,8 @@ Route::get('/portfolio', [PortfolioController::class, 'index'])->name('portfolio
 Route::get('/portfolio/{series}', [PortfolioController::class, 'show'])->name('portfolio.show');
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
 Route::get('/news/{post}', [NewsController::class, 'show'])->name('news.show');
+Route::get('/robots.txt', [SearchEngineController::class, 'robots']);
+Route::get('/sitemap.xml', [SearchEngineController::class, 'sitemap'])->name('sitemap');
 Route::get('/storage/uploads/{path}', LegacyPhotoController::class)->where('path', '.+');
 
 Route::middleware(['auth', UseLatvian::class])->prefix('admin')->name('admin.')->group(function () {

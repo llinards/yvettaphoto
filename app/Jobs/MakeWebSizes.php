@@ -21,11 +21,13 @@ class MakeWebSizes implements ShouldQueue
 {
     use Queueable;
 
-    private const array WIDTHS = [480, 800, 1200, 1600, 2048, 2560];
+    private const array WIDTHS = [320, 480, 800, 1200, 1600, 2048, 2560];
 
     private const int LONGEST_SIDE = 2560;
 
     private const int QUALITY = 90;
+
+    private const array CACHED_FOREVER = ['CacheControl' => 'public, max-age=31536000, immutable'];
 
     public int $tries = 3;
 
@@ -46,8 +48,9 @@ class MakeWebSizes implements ShouldQueue
         $widths->each(fn (int $width) => Storage::disk('photos')->put(
             $this->photo->webPath($width),
             $this->encode($image, $width),
-            ['CacheControl' => 'public, max-age=31536000, immutable'],
+            self::CACHED_FOREVER,
         ));
+        Storage::disk('photos')->put($this->photo->sharePath(), $this->encodeForSharing($image), self::CACHED_FOREVER);
 
         $this->photo->update(['web_widths' => $widths->all()]);
 
@@ -130,6 +133,18 @@ class MakeWebSizes implements ShouldQueue
         $size->setOption('webp:use-sharp-yuv', 'true'); // Keeps thin coloured lines crisp.
 
         return $size->getImageBlob();
+    }
+
+    private function encodeForSharing(Imagick $image): string
+    {
+        $share = clone $image;
+        $share->setImageBackgroundColor('white');
+        $share->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
+        $share->resizeImage(...$this->photo->shareSize(), filter: Imagick::FILTER_LANCZOS, blur: 1);
+        $share->setImageFormat('jpeg');
+        $share->setImageCompressionQuality(85);
+
+        return $share->getImageBlob();
     }
 
     /**

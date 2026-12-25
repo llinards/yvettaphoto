@@ -98,7 +98,7 @@ class ImportLegacyContent extends Command
             $post = Post::firstWhere('legacy_id', $old->id) ?? (new Post)->forceFill(['legacy_id' => $old->id]);
             $post->forceFill([
                 'title' => $old->title,
-                'body' => LegacyText::tidy($old->description) ?? '',
+                'body' => LegacyText::repairLinks(LegacyText::tidy($old->description) ?? ''),
                 'published_at' => $old->created_at,
             ])->save();
 

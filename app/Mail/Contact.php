@@ -22,12 +22,12 @@ class Contact extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->email, $this->name)],
-            subject: 'Jauna ziņa no yvettaphoto.com',
+            subject: "Jauna ziņa no yvettaphoto.com: {$this->name}",
         );
     }
 
     public function content(): Content
     {
-        return new Content(view: 'mail.contact');
+        return new Content(view: 'mail.contact', text: 'mail.contact-text');
     }
 }

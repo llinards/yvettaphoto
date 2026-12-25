@@ -48,13 +48,15 @@ it('sends the message to the address from the settings', function () {
 });
 
 it('puts the visitor details in the message, escapes them and answers to the visitor', function () {
-    $mail = new Contact('Anna Berzina', 'anna@example.com', '<script>alert(1)</script>');
+    $mail = new Contact('Anna Berzina', 'anna@example.com', "Hello \"Iveta\"\n<script>alert(1)</script>");
 
-    $mail->assertHasSubject('Jauna ziņa no yvettaphoto.com');
+    $mail->assertHasSubject('Jauna ziņa no yvettaphoto.com: Anna Berzina');
     $mail->assertHasReplyTo('anna@example.com', 'Anna Berzina');
     $mail->assertSeeInHtml('Anna Berzina');
     $mail->assertSeeInHtml('anna@example.com');
+    $mail->assertSeeInHtml("Hello &quot;Iveta&quot;<br />\n&lt;script&gt;", false);
     $mail->assertDontSeeInHtml('<script>', false);
+    $mail->assertSeeInText('Hello "Iveta"');
 });
 
 it('explains what is missing or wrong and keeps the rest', function (array $changes, string $field, string $explanation) {

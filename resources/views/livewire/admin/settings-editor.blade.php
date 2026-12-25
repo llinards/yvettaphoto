@@ -36,9 +36,5 @@
     <x-admin.group title="Neatrasta lapa" text="To redz, ja adrese ir kļūdaina vai lapa ir izdzēsta.">
       <x-admin.site-texts :$texts/>
     </x-admin.group>
-
-    <x-admin.group title="Meklētājiem">
-      <x-admin.search-description/>
-    </x-admin.group>
   </div>
 </div>

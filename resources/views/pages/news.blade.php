@@ -1,4 +1,4 @@
-<x-site.layout :title="$page?->menuLabel() ?? 'News'">
+<x-site.layout :$meta>
   <div class="page-width pt-8 lg:pt-14">
     <h1 class="page-title">{{ $page->title ?? 'News' }}</h1>
 

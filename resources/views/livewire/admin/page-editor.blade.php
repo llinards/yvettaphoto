@@ -61,7 +61,7 @@
     @endif
 
     <x-admin.group title="Meklētājiem">
-      <x-admin.search-description/>
+      <x-admin.search-description :automatic="$page->automaticSearchDescription()"/>
     </x-admin.group>
 
     @if ($page->type === App\Enums\PageType::Content)

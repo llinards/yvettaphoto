@@ -1,4 +1,4 @@
-<x-site.layout :title="$page?->menuLabel() ?? 'Portfolio'">
+<x-site.layout :$meta>
   <div class="page-width pt-8 lg:pt-14">
     <h1 class="page-title">{{ $page->title ?? 'Portfolio' }}</h1>
     <div class="mt-10 grid gap-x-[7vw] gap-y-14 sm:grid-cols-2 sm:pb-24 lg:mt-16 lg:gap-y-20 lg:pb-36">

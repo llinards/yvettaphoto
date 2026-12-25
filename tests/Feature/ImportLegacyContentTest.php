@@ -75,8 +75,8 @@ it('moves the CV to its page and turns lines indented with spaces into lists by 
     artisan('import:legacy')->assertSuccessful();
 
     expect(Page::firstWhere('slug', 'cv')->sections()->sole()->body)->toBe(
-        '<h3>Exhibitions</h3><p>2025</p><ul><li><p>Shades of Red</p></li><li><p>Shades of Blue 2025 Juried</p></li></ul><p>2024</p><ul><li><p>Praxis</p></li></ul>'
-        .'<h3>Book</h3><p>2022 Tree</p><p>2022 Colors</p>'
+        '<h2>Exhibitions</h2><p>2025</p><ul><li><p>Shades of Red</p></li><li><p>Shades of Blue 2025 Juried</p></li></ul><p>2024</p><ul><li><p>Praxis</p></li></ul>'
+        .'<h2>Book</h2><p>2022 Tree</p><p>2022 Colors</p>'
     );
 });
 

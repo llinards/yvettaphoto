@@ -22,5 +22,12 @@
     <x-admin.group title="Zem titulbildes" text="Tur redzamas trīs jaunākās sērijas un jaunākā ziņa.">
       <x-admin.site-texts :$texts/>
     </x-admin.group>
+
+    <x-admin.group title="Meklētājiem">
+      <div class="space-y-6">
+        <x-admin.site-texts :texts="$searchTexts"/>
+        <x-admin.search-description :automatic="$site->automaticSearchDescription()"/>
+      </div>
+    </x-admin.group>
   </div>
 </div>

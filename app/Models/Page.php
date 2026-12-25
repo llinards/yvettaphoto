@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\PageType;
 use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasPosition;
+use App\Models\Concerns\HasSearchDescription;
+use App\Support\RichText;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -20,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Page extends Model
 {
     /** @use HasFactory<PageFactory> */
-    use HasFactory, HasFixedSlug, HasPosition;
+    use HasFactory, HasFixedSlug, HasPosition, HasSearchDescription;
 
     protected static function booted(): void
     {
@@ -38,6 +40,19 @@ class Page extends Model
     public function url(): string
     {
         return $this->type === PageType::Home ? route('home') : url($this->slug);
+    }
+
+    public function automaticSearchDescription(): string
+    {
+        $artist = Site::current()->name;
+
+        return match ($this->type) {
+            PageType::Home => Site::current()->searchDescription(),
+            PageType::Portfolio => "Photo series by {$artist}: ".Series::published()->take(4)->pluck('title')->implode(', ').' and more.',
+            PageType::News => "Exhibitions, awards and publications of {$artist}. Latest: ".(Post::published()->first()->title ?? 'coming soon').'.',
+            PageType::Contact => "Write to {$artist} about prints, exhibitions and licences.",
+            PageType::Content => RichText::excerpt($this->sections->where('is_visible', true)->map(fn (Section $section) => $section->body ?? $section->body_lv)->first(filled(...))) ?: "{$this->title}: {$artist}",
+        };
     }
 
     public function menuLabel(): string

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CoverTone;
 use App\Enums\SiteText;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasSearchDescription;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -19,7 +20,7 @@ use Spatie\MediaLibrary\HasMedia;
 #[Fillable(['name', 'intro', 'cover_tone', 'accent_color', 'contact_email', 'links', 'footer', 'texts', 'search_description'])]
 class Site extends Model implements HasMedia
 {
-    use HasPhotos;
+    use HasPhotos, HasSearchDescription;
 
     public static function current(): self
     {
@@ -32,6 +33,11 @@ class Site extends Model implements HasMedia
     public function logo(): MorphOne
     {
         return $this->newestPhoto('logo');
+    }
+
+    public function automaticSearchDescription(): string
+    {
+        return implode(': ', array_filter([$this->name, $this->intro]));
     }
 
     public function text(SiteText $text): string

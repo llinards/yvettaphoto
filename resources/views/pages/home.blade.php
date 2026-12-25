@@ -1,7 +1,7 @@
 @use(App\Enums\CoverTone)
 @use(App\Enums\SiteText)
 
-<x-site.layout :over-photo="$cover !== null">
+<x-site.layout :$meta :over-photo="$cover !== null">
   {{-- The photo runs behind the phone's browser bar, the text stays above it. --}}
   @if ($cover)
     <section @class(['relative h-lvh min-h-[34rem]', 'text-white' => $site->cover_tone === CoverTone::Light])>
@@ -35,7 +35,7 @@
   @if ($post)
     <section class="page-width mt-20 lg:mt-32">
       <h2 class="title text-2xl lg:text-3xl lg:font-extralight">{{ $site->text(SiteText::LatestNews) }}</h2>
-      <p class="mt-6 max-w-[60ch] text-lg leading-relaxed"><a class="quiet-link" href="{{ route('news.show', $post) }}" wire:navigate.hover>{{ $post->title }}</a></p>
+      <p class="mt-6 max-w-[60ch] text-lg leading-relaxed"><a class="quiet-link" href="{{ route('news.show', $post) }}" wire:navigate.hover @if (App\Support\Language::of($post->title) === 'lv') lang="lv" @endif>{{ $post->title }}</a></p>
       <p class="mt-2 text-sm text-slate">{{ $post->published_at->format('j F Y') }}</p>
     </section>
   @endif

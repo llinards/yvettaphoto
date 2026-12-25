@@ -7,10 +7,10 @@
 @if ($section->body || $section->body_lv)
   <div @class(['grid gap-x-16 gap-y-10', 'xl:grid-cols-2' => $section->body && $section->body_lv])>
     @if ($section->body)
-      <div class="statement max-w-[65ch]">{!! $section->body !!}</div>
+      <x-site.text :html="$section->body"/>
     @endif
     @if ($section->body_lv)
-      <div class="statement max-w-[65ch]" lang="lv">{!! $section->body_lv !!}</div>
+      <x-site.text :html="$section->body_lv"/>
     @endif
   </div>
 @endif

@@ -54,7 +54,7 @@
         <flux:text class="mt-1">Titulbilde izmanto tās pašas bildes aprakstu no saraksta.</flux:text>
         <flux:button size="sm" icon="pencil-square" class="mt-3" wire:click="$dispatch('open-photo', { id: {{ $photo->source_id }} })">Labot aprakstu</flux:button>
       @else
-        <flux:input wire:model.live.blur="alt" label="Attēla apraksts" placeholder="Ko bildē redz, vienā teikumā angliski"/>
+        <flux:input wire:model.live.blur="alt" label="Attēla apraksts" placeholder="Nav obligāts. Ko bildē redz, vienā teikumā angliski"/>
       @endif
     </div>
   @endif
