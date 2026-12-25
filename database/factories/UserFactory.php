@@ -19,8 +19,8 @@ class UserFactory extends Factory
   public function definition(): array
   {
     return [
-      'name' => 'Linards',
-      'email' => 'linards@linards.com',
+      'name' => fake()->name(),
+      'email' => fake()->unique()->safeEmail(),
       'email_verified_at' => now(),
       'password' => bcrypt('password'),
       'remember_token' => Str::random(10),

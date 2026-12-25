@@ -1,32 +1,20 @@
 <?php
 
-namespace Tests\Feature;
+use function Pest\Laravel\get;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+it('opens every public page', function (string $url, string $heading) {
+  get($url)->assertSuccessful()->assertSeeText($heading);
+})->with([
+  'home' => ['/', 'Portfolio'],
+  'portfolio' => ['/portfolio', 'Portfolio'],
+  'news' => ['/news', 'news'],
+  'purchase' => ['/purchase', 'Prints'],
+  'bio' => ['/bio', 'Iveta Lazdina is a Latvian fine art photographer'],
+  'artist statement' => ['/artist-statement', 'The Artist Statement'],
+  'cv' => ['/cv', 'No CV content found.'],
+  'contact me' => ['/contact-me', 'info@yvettaphoto.com'],
+]);
 
-class GeneralTest extends TestCase
-{
-  use RefreshDatabase;
-
-  /**
-   * @dataProvider provideRoutes
-   */
-  public function test_routes_work($route): void
-  {
-    $this->get($route)->assertStatus(200);
-  }
-
-  public static function provideRoutes(): array
-  {
-    return [
-      'Homepage' => ['/'],
-      'Portfolio' => ['/portfolio'],
-      'Purchase' => ['/purchase'],
-      'Bio' => ['/bio'],
-      'Artist Statement' => ['/artist-statement'],
-      'CV' => ['/cv'],
-      'Contact Me' => ['/contact-me'],
-    ];
-  }
-}
+it('shows the not found page for an unknown address', function () {
+  get('/no-such-page')->assertNotFound();
+});

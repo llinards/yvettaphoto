@@ -2,30 +2,24 @@
 
 namespace Database\Factories;
 
+use App\Category;
+use App\CategoryImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\CategoryImage>
+ * @extends Factory<CategoryImage>
  */
 class CategoryImageFactory extends Factory
 {
   /**
-   * Define the model's default state.
-   *
    * @return array<string, mixed>
    */
   public function definition(): array
   {
-    return [];
-  }
-
-  public function withCategory($slug): Factory|CategoryImageFactory
-  {
-    return $this->state(function () use ($slug) {
-      return [
-        'image_name' => $this->faker->image(storage_path('app/public/uploads/'.$slug),
-          rand(600, 1440), rand(600, 1440), 'cities', false),
-      ];
-    });
+    return [
+      'category_id' => Category::factory(),
+      'image_name' => Str::random(40).'.jpg',
+    ];
   }
 }

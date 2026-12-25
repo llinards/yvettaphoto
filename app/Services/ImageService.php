@@ -3,17 +3,18 @@
 namespace App\Services;
 
 use Intervention\Image\Laravel\Facades\Image;
+use Illuminate\Support\Facades\Storage;
 
 class ImageService
 {
   public function resizeImage(string $image): void
   {
-    Image::read("storage/".$image)->resize(600, 600)->save();
+    Image::read(Storage::disk('public')->path($image))->resize(600, 600)->save();
   }
 
   public function getImageExifData(string $imageUrl): ?array
   {
-    $exifData = Image::read("storage/{$imageUrl}")->exif();
+    $exifData = Image::read(Storage::disk('public')->path($imageUrl))->exif();
     if ($exifData->get('IFD0.Model')) {
       return $this->setImageExifData($exifData);
     }

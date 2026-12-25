@@ -1,56 +1,76 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Route;
 
-class AuthTest extends TestCase
-{
-  use RefreshDatabase;
+use function Pest\Laravel\assertAuthenticatedAs;
+use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\call;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 
-  private User $user;
+it('sends guests to the login page from every admin address', function () {
+  $adminRoutes = collect(Route::getRoutes()->getRoutes())
+    ->filter(fn ($route) => str_starts_with($route->uri(), 'admin'));
 
-  protected function setUp(): void
-  {
-    parent::setUp();
-    $this->user = User::factory()->create();
-    $this->actingAs($this->user);
+  expect($adminRoutes)->not->toBeEmpty();
+
+  $adminRoutes->each(function ($route) {
+    $url = preg_replace('/\{[^}]+\}/', '1', $route->uri());
+
+    call($route->methods()[0], $url)->assertRedirect('/login');
+  });
+});
+
+it('shows the dashboard to a signed-in user', function () {
+  signIn();
+
+  get('/admin')->assertSuccessful();
+});
+
+it('signs a user in with the right password', function () {
+  $user = User::factory()->create(['password' => bcrypt('correct-password')]);
+
+  $response = post('/login', ['email' => $user->email, 'password' => 'correct-password']);
+
+  $response->assertRedirect('/admin');
+  assertAuthenticatedAs($user);
+});
+
+it('rejects invalid login details', function (string $email, string $password) {
+  User::factory()->create(['email' => 'iveta@example.com', 'password' => bcrypt('correct-password')]);
+
+  $response = post('/login', ['email' => $email, 'password' => $password]);
+
+  $response->assertSessionHasErrors(['email']);
+  assertGuest();
+})->with([
+  'wrong password' => ['iveta@example.com', 'wrong-password'],
+  'unknown address' => ['nobody@example.com', 'correct-password'],
+  'not an address' => ['not-an-email', 'short'],
+]);
+
+it('blocks further login attempts after five failures', function () {
+  $user = User::factory()->create(['password' => bcrypt('correct-password')]);
+  foreach (range(1, 5) as $attempt) {
+    post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
   }
 
-  public function test_only_authenticated_users_can_see_dashboard(): void
-  {
-    auth()->logout();
-    $response = $this->get('/admin');
+  post('/login', ['email' => $user->email, 'password' => 'correct-password']);
 
-    $response->assertStatus(302);
-    $response->assertRedirect('/login');
-  }
+  assertGuest();
+});
 
-  public function test_authenticated_users_can_see_dashboard(): void
-  {
-    $response = $this->get('/admin');
+it('signs a user out', function () {
+  signIn();
 
-    $response->assertStatus(200);
-  }
+  $response = post('/logout');
 
-  public function test_authenticated_users_can_logout(): void
-  {
-    $response = $this->post('/logout');
+  $response->assertRedirect('/');
+  assertGuest();
+});
 
-    $response->assertRedirect('/');
-    $this->assertGuest();
-  }
-
-  public function test_login_form_rejects_invalid_data(): void
-  {
-    auth()->logout();
-    $response = $this->post('/login', [
-      'email' => 'not-an-email',
-      'password' => 'short'
-    ]);
-
-    $response->assertSessionHasErrors(['email']);
-  }
-}
+it('does not let visitors register', function () {
+  get('/register')->assertNotFound();
+  post('/register')->assertNotFound();
+});

@@ -1,94 +1,111 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Category;
-use App\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\CategoryImage;
 use Illuminate\Http\UploadedFile;
-use Storage;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Storage;
 
-class CategoryTest extends TestCase
-{
-  use RefreshDatabase;
+use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertModelMissing;
+use function Pest\Laravel\delete;
+use function Pest\Laravel\get;
+use function Pest\Laravel\patch;
+use function Pest\Laravel\post;
 
-  private User $user;
+it('opens the category list, create and edit pages', function () {
+  signIn();
+  $category = Category::factory()->create();
 
-  protected function setUp(): void
-  {
-    parent::setUp();
-    $this->user = User::factory()->create();
-    $this->actingAs($this->user);
-  }
+  get(route('categories.index'))->assertSuccessful()->assertSee($category->name);
+  get(route('categories.create'))->assertSuccessful();
+  get(route('categories.edit', $category))->assertSuccessful()->assertSee($category->name);
+});
 
-  public function test_categories_index_can_be_opened(): void
-  {
-    $response = $this->get(route('categories.index'));
+it('creates a category with a 600 by 600 cover', function () {
+  Storage::fake('public');
+  signIn();
+  $cover = uploadTemporarily(UploadedFile::fake()->image('cover.jpg', 1920, 1080));
 
-    $response->assertStatus(200);
-  }
+  $response = post(route('categories.store'), [
+    'category-name' => 'Test Category',
+    'description-textarea' => 'This is a test description for category',
+    'single-image' => $cover,
+  ]);
 
-  public function test_create_category_can_be_opened(): void
-  {
-    $response = $this->get(route('categories.create'));
+  $response->assertRedirect('/admin/test-category/bildes')->assertSessionHas('success', 'Kategorija pievienota!');
+  assertDatabaseHas('categories', [
+    'name' => 'Test Category',
+    'category_slug' => 'test-category',
+    'description' => 'This is a test description for category',
+    'cover_photo_url' => basename($cover),
+  ]);
+  $path = 'uploads/test-category/'.basename($cover);
+  Storage::disk('public')->assertExists($path);
+  expect(array_slice(getimagesize(Storage::disk('public')->path($path)), 0, 2))->toBe([600, 600]);
+});
 
-    $response->assertStatus(200);
-  }
+it('requires a name and a cover for a new category', function () {
+  signIn();
 
-  public function test_new_category_can_be_created(): void
-  {
-    $this->markTestIncomplete();
-    Storage::fake('public');
-    $file = UploadedFile::fake()->image('test.jpg', 1920, 1080);
-    $uploadedFile = $this->uploadSingleImage($file);
+  $response = post(route('categories.store'), ['category-name' => '', 'single-image' => '']);
 
-    $response = $this->post(route('categories.store'), [
-      'category-name' => 'Test Category',
-      'description-textarea' => 'This is a test description for category',
-      'single-image' => $uploadedFile
-    ]);
+  $response->assertSessionHasErrors([
+    'category-name' => 'Nav norādīts kategorijas nosaukums.',
+    'single-image' => 'Nav pievienota kategorijas titulbilde.',
+  ]);
+});
 
-    // [2024-05-22 10:53:46] testing.ERROR: Intervention\Image\Exceptions\DecoderException: Unable to decode input in /Users/linardslazdins/Development/sites/yvettaphoto/vendor/intervention/image/src/Drivers/AbstractDecoder.php:38
+it('keeps the photos when a category is renamed', function () {
+  Storage::fake('public');
+  signIn();
+  $category = Category::factory()->create(['category_slug' => 'old-name', 'cover_photo_url' => 'cover.jpg']);
+  Storage::disk('public')->put('uploads/old-name/cover.jpg', 'cover');
+  Storage::disk('public')->put('uploads/old-name/photo.jpg', 'photo');
 
-    $response->assertSessionHas([
-      'success' => 'Kategorija pievienota!'
-    ]);
-  }
+  $response = patch(route('categories.update'), [
+    'category-id' => $category->id,
+    'category-name' => 'New Name',
+    'description-textarea' => 'New text',
+  ]);
 
-  public function test_validation_when_creating_new_category(): void
-  {
-    $this->actingAs($this->user);
-    $response = $this->post(route('categories.store'), [
-      'category-name' => '',
-      'single-image' => ''
-    ]);
+  $response->assertRedirect('/admin/kategorijas')->assertSessionHas('success', 'Kategorija atjaunota!');
+  expect($category->refresh())
+    ->name->toBe('New Name')
+    ->category_slug->toBe('new-name')
+    ->description->toBe('New text')
+    ->cover_photo_url->toBe('cover.jpg');
+  Storage::disk('public')->assertExists(['uploads/new-name/cover.jpg', 'uploads/new-name/photo.jpg']);
+});
 
-    $response->assertSessionHasErrors([
-      'category-name' => 'Nav norādīts kategorijas nosaukums.',
-      'single-image' => 'Nav pievienota kategorijas titulbilde.'
-    ]);
-  }
+it('replaces the cover of a category', function () {
+  Storage::fake('public');
+  signIn();
+  $category = Category::factory()->create(['name' => 'Spring', 'category_slug' => 'spring', 'cover_photo_url' => 'old.jpg']);
+  Storage::disk('public')->put('uploads/spring/old.jpg', 'old cover');
+  $cover = uploadTemporarily(UploadedFile::fake()->image('new.jpg', 800, 800));
 
-  public function test_created_category_visible_on_portfolio_page(): void
-  {
-    $this->markTestIncomplete();
-//    Cannot write to directory
-    Storage::fake('public');
-    $testCategory = Category::factory(1)->create();
-    $response = $this->get('/portfolio');
+  patch(route('categories.update'), [
+    'category-id' => $category->id,
+    'category-name' => 'Spring',
+    'single-image' => $cover,
+  ])->assertSessionHas('success', 'Kategorija atjaunota!');
 
-    $response->assertViewHas('user', function (Category $category) use ($testCategory) {
-      return $category->name === $testCategory->name;
-    });
-  }
+  expect($category->refresh()->cover_photo_url)->toBe(basename($cover));
+  Storage::disk('public')->assertExists('uploads/spring/'.basename($cover));
+  Storage::disk('public')->assertMissing('uploads/spring/old.jpg');
+});
 
-  private function uploadSingleImage(UploadedFile $file): string
-  {
-    $response = $this->post(route('image_temporary.store'), [
-      'single-image' => $file,
-    ]);
-    $response->assertStatus(200);
-    return $response->content();
-  }
-}
+it('deletes a category together with its photos', function () {
+  Storage::fake('public');
+  signIn();
+  $category = Category::factory()->create(['category_slug' => 'spring']);
+  $image = CategoryImage::factory()->for($category)->create(['image_name' => 'photo.jpg']);
+  Storage::disk('public')->put('uploads/spring/photo.jpg', 'photo');
+
+  $response = delete(route('categories.destroy', $category));
+
+  $response->assertRedirect('/admin/kategorijas')->assertSessionHas('success', 'Kategorija un tās bildes izdzēstas!');
+  assertModelMissing($category);
+  assertModelMissing($image);
+  Storage::disk('public')->assertMissing('uploads/spring/photo.jpg');
+});

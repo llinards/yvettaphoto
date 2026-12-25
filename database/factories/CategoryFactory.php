@@ -2,34 +2,25 @@
 
 namespace Database\Factories;
 
-use Carbon\Carbon;
+use App\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
-use Storage;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Category>
+ * @extends Factory<Category>
  */
 class CategoryFactory extends Factory
 {
   /**
-   * Define the model's default state.
-   *
    * @return array<string, mixed>
    */
   public function definition(): array
   {
-    $categoryName = $this->faker->unique()->words(2, true);
-    $categorySlug = Str::slug($categoryName);
-    Storage::disk('public')->makeDirectory('uploads/'.$categorySlug);
     return [
-      'name' => $categoryName,
-      'category_slug' => $categorySlug,
-      'description' => $this->faker->paragraph(),
-      'cover_photo_url' => $this->faker->image(storage_path('app/public/uploads/'.$categorySlug),
-        600, 600, 'cities',
-        false),
-      'created_at' => Carbon::now(),
+      'name' => fake()->unique()->words(2, true),
+      'category_slug' => fn (array $attributes) => Str::slug($attributes['name']),
+      'description' => fake()->paragraph(),
+      'cover_photo_url' => Str::random(40).'.jpg',
     ];
   }
 }

@@ -1,42 +1,77 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Category;
-use App\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\CategoryImage;
 use Illuminate\Http\UploadedFile;
-use Storage;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Storage;
 
-class CategoryImageTest extends TestCase
-{
-  use RefreshDatabase;
+use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertModelMissing;
+use function Pest\Laravel\delete;
+use function Pest\Laravel\get;
+use function Pest\Laravel\patch;
+use function Pest\Laravel\post;
 
-  protected function setUp(): void
-  {
-    parent::setUp();
-    $user = User::factory()->create();
-    $this->actingAs($user);
+it('opens the photos of a category', function () {
+  signIn();
+  $image = CategoryImage::factory()->create(['image_name' => 'photo.jpg']);
+
+  get(route('category.images.index', $image->category))->assertSuccessful()->assertSee('photo.jpg');
+});
+
+it('adds several photos to a category', function () {
+  Storage::fake('public');
+  signIn();
+  $category = Category::factory()->create(['category_slug' => 'spring']);
+  $photos = [
+    uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1200, 800), 'multiple-images'),
+    uploadTemporarily(UploadedFile::fake()->image('two.jpg', 800, 1200), 'multiple-images'),
+  ];
+
+  $response = post(route('category.images.store'), ['category-id' => $category->id, 'multiple-images' => $photos]);
+
+  $response->assertSessionHas('success', 'Pievienots!');
+  foreach ($photos as $photo) {
+    assertDatabaseHas('category_images', ['category_id' => $category->id, 'image_name' => basename($photo), 'camera_model' => 'N/A']);
+    Storage::disk('public')->assertExists('uploads/spring/'.basename($photo));
   }
+});
 
-  public function test_category_images_index_can_be_opened(): void
-  {
-    $this->markTestIncomplete();
-    Storage::fake('public');
-    $category = Category::factory()->create();
+it('requires a category and photos', function () {
+  signIn();
 
-    $response = $this->get(route('category.images.index', $category));
+  post(route('category.images.store'))->assertSessionHasErrors([
+    'category-id' => 'Nav izvēlēta kategorija!',
+    'multiple-images' => 'Nav izvēlētas bildes!',
+  ]);
+});
 
-    $response->assertStatus(200);
-  }
+it('updates the title and alt text of a photo', function () {
+  signIn();
+  $image = CategoryImage::factory()->create();
 
-  private function uploadMultipleImages(UploadedFile $file): string
-  {
-    $response = $this->post(route('image_temporary.store'), [
-      'multiple-images' => [$file],
-    ]);
-    $response->assertStatus(200);
-    return $response->content();
-  }
-}
+  $response = patch(route('category.images.update', $image), [
+    'id' => $image->id,
+    'image-title' => 'Thaw',
+    'image-alt-attribute' => 'A birch at dawn',
+  ]);
+
+  $response->assertSessionHas('success', 'Atjaunots!');
+  expect($image->refresh())->title->toBe('Thaw')->alt_attribute->toBe('A birch at dawn');
+});
+
+it('deletes one photo and keeps the others', function () {
+  Storage::fake('public');
+  signIn();
+  $category = Category::factory()->create(['category_slug' => 'spring']);
+  $image = CategoryImage::factory()->for($category)->create(['image_name' => 'remove.jpg']);
+  Storage::disk('public')->put('uploads/spring/remove.jpg', 'photo');
+  Storage::disk('public')->put('uploads/spring/keep.jpg', 'photo');
+
+  $response = delete(route('category.images.destroy', $image));
+
+  $response->assertSessionHas('success', 'Bilde izdzēsta!');
+  assertModelMissing($image);
+  Storage::disk('public')->assertMissing('uploads/spring/remove.jpg');
+  Storage::disk('public')->assertExists('uploads/spring/keep.jpg');
+});

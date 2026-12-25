@@ -1,56 +1,26 @@
 <?php
 
-namespace Tests\Feature;
-
-use App\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Storage;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Storage;
 
-class TemporaryImageUploadTest extends TestCase
-{
-  use RefreshDatabase;
+use function Pest\Laravel\call;
 
-  protected function setUp(): void
-  {
-    parent::setUp();
-    $user = User::factory()->create();
-    $this->actingAs($user);
-  }
+it('stores an uploaded image temporarily', function (string $field) {
+  Storage::fake('public');
+  signIn();
 
-  public function test_single_image_temporary_upload(): void
-  {
-    Storage::fake('public');
-    $file = UploadedFile::fake()->image('single-file.jpg');
-    $response = $this->post(route('image_temporary.store'), [
-      'single-image' => $file
-    ]);
+  $path = uploadTemporarily(UploadedFile::fake()->image('photo.jpg'), $field);
 
-    $response->assertStatus(200);
-    Storage::disk('public')->assertExists($response->content());
-  }
+  expect($path)->toStartWith('temp/');
+  Storage::disk('public')->assertExists($path);
+})->with(['single-image', 'multiple-images']);
 
-  public function test_multiple_image_temporary_upload(): void
-  {
-    Storage::fake('public');
-    $files = [
-      UploadedFile::fake()->image('multiple-file-one.jpg'),
-      UploadedFile::fake()->image('multiple-file-two.jpg')
-    ];
+it('removes a temporary upload again', function () {
+  Storage::fake('local');
+  signIn();
+  Storage::disk('local')->put('public/temp/photo.jpg', 'photo');
 
-    $uploadedFiles = [];
-    foreach ($files as $file) {
-      $response = $this->post(route('image_temporary.store'), [
-        'multiple-images' => [$file],
-      ]);
+  call('DELETE', route('image_temporary.destroy'), content: 'temp/photo.jpg')->assertSuccessful();
 
-      $response->assertStatus(200);
-      $uploadedFiles[] = json_decode($response->getContent());
-    }
-
-    foreach ($uploadedFiles as $uploadedFile) {
-      Storage::disk('public')->assertExists($uploadedFile);
-    }
-  }
-}
+  Storage::disk('local')->assertMissing('public/temp/photo.jpg');
+});

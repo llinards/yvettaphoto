@@ -2,28 +2,24 @@
 
 namespace Database\Factories;
 
+use App\News;
+use App\NewsImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\NewsImage>
+ * @extends Factory<NewsImage>
  */
 class NewsImageFactory extends Factory
 {
   /**
-   * Define the model's default state.
-   *
    * @return array<string, mixed>
    */
   public function definition(): array
   {
-    if (!Storage::disk('public')->exists('uploads/news')) {
-      Storage::disk('public')->makeDirectory('uploads/news');
-    }
     return [
-      'image_location' => $this->faker->image(storage_path('app/public/uploads/news'),
-        rand(600, 1440), rand(600, 1440), 'cities',
-        false),
+      'news_id' => News::factory(),
+      'image_location' => Str::random(40).'.jpg',
     ];
   }
 }

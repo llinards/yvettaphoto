@@ -2,32 +2,19 @@
 
 namespace Database\Seeders;
 
-use App\Category;
 use App\CategoryImage;
-use App\News;
 use App\NewsImage;
 use App\User;
+use App\Category;
+use App\News;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-  /**
-   * Seed the application's database.
-   *
-   * @return void
-   */
-  public function run()
+  public function run(): void
   {
-    User::factory(1)->create();
-    $categories = Category::factory(1)->create();
-    foreach ($categories as $category) {
-      $images = CategoryImage::factory()->withCategory($category->category_slug)->count(10)->make()->toArray();
-      $category->images()->createMany($images);
-    }
-    News::factory(2)->create()->each(function ($news) {
-      $news->images()->createMany(
-        NewsImage::factory(rand(1, 2))->make()->toArray()
-      );
-    });
+    User::factory()->create(['email' => 'admin@example.com']);
+    Category::factory()->has(CategoryImage::factory()->count(10), 'images')->create();
+    News::factory()->count(2)->has(NewsImage::factory()->count(2), 'images')->create();
   }
 }
