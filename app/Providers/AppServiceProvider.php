@@ -16,6 +16,14 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Laravel Cloud replaces the photo disks with buckets that keep quiet when a file could not be stored.
+     */
+    public function register(): void
+    {
+        config(['filesystems.disks.originals.throw' => true, 'filesystems.disks.photos.throw' => true]);
+    }
+
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());

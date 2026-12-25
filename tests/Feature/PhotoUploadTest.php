@@ -22,7 +22,7 @@ it('does not accept a file that is not a photo among photos', function (Uploaded
 
     Livewire::test(PhotoGrid::class, ['owner' => Series::factory()->create()])
         ->set('uploads', [$file])
-        ->assertHasErrors('uploads');
+        ->assertSee("{$file->getClientOriginalName()}: ");
 
     assertDatabaseEmpty('media');
 })->with('files that are not photos');
@@ -43,8 +43,12 @@ it('names the file it could not add and adds the rest', function () {
     signIn();
 
     Livewire::test(PhotoGrid::class, ['owner' => Series::factory()->create()])
-        ->set('uploads', [UploadedFile::fake()->create('notes.pdf', 10), UploadedFile::fake()->image('photo.jpg', 800, 600)])
-        ->assertSee('notes.pdf');
+        ->call('startAdding')
+        ->set('uploads', [UploadedFile::fake()->create('notes.pdf', 10)])
+        ->set('uploads', [UploadedFile::fake()->image('photo.jpg', 800, 600)])
+        ->assertSee('notes.pdf')
+        ->call('startAdding')
+        ->assertDontSee('notes.pdf');
 
     assertDatabaseCount('media', 1);
 });

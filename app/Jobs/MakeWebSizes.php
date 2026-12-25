@@ -31,7 +31,7 @@ class MakeWebSizes implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 300;
+    public int $timeout = 80; // Laravel Cloud stops a job after 90 seconds.
 
     public bool $deleteWhenMissingModels = true;
 

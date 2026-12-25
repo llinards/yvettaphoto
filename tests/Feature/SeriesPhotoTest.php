@@ -45,7 +45,11 @@ it('confirms an upload and marks only the new photos', function () {
 
     $grid = Livewire::test(PhotoGrid::class, ['owner' => $series])
         ->assertDontSee('Jauna')
-        ->set('uploads', [UploadedFile::fake()->image('one.jpg', 1200, 800), UploadedFile::fake()->image('two.jpg', 800, 1200)])
+        ->call('startAdding')
+        ->set('uploads', [UploadedFile::fake()->image('one.jpg', 1200, 800)])
+        ->set('uploads', [UploadedFile::fake()->image('two.jpg', 800, 1200)])
+        ->assertNotDispatched('toast-show')
+        ->call('finishAdding')
         ->assertDispatched('toast-show', fn (string $event, array $toast): bool => $toast['slots']['heading'] === 'Pievienoto bilžu skaits: 2');
 
     expect(substr_count($grid->html(), 'Jauna'))->toBe(2);
@@ -56,7 +60,9 @@ it('does not confirm an upload when no photo was added', function () {
     signIn();
 
     Livewire::test(PhotoGrid::class, ['owner' => Series::factory()->create()])
+        ->call('startAdding')
         ->set('uploads', [UploadedFile::fake()->create('notes.pdf', 10)])
+        ->call('finishAdding')
         ->assertSee('notes.pdf')
         ->assertNotDispatched('toast-show');
 });

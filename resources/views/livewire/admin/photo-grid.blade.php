@@ -1,10 +1,20 @@
 <div @if ($this->photos->contains(fn ($photo) => ! $photo->isReady())) wire:poll.2s @endif>
-  <flux:file-upload wire:model="uploads" multiple>
-    <flux:file-upload.dropzone heading="Ievelc bildes šeit vai izvēlies tās" text="JPG, PNG, TIFF, HEIC, WebP vai AVIF, katra līdz 100 MB" with-progress inline/>
-  </flux:file-upload>
-  <x-admin.uploading target="uploads" class="mt-3"/>
-  @foreach ($errors->get('uploads') as $message)
-    <flux:callout variant="danger" icon="x-mark" :heading="$message" class="mt-3"/>
+  <div wire:ignore x-data="photoUploads">
+    <flux:file-upload multiple x-on:change="send($el)">
+      <flux:file-upload.dropzone heading="Ievelc bildes šeit vai izvēlies tās" text="JPG, PNG, TIFF, HEIC, WebP vai AVIF, katra līdz 100 MB" with-progress inline/>
+    </flux:file-upload>
+    <div x-show="total" x-cloak role="status" class="mt-3 flex items-center gap-2 text-sm text-zinc-600">
+      <flux:icon.loading variant="mini"/>
+      <span x-text="`Augšupielādē un sagatavo ${current}. failu no ${total}…`"></span>
+    </div>
+    <template x-for="name in failed">
+      <flux:callout variant="danger" icon="x-mark" class="mt-3">
+        <flux:callout.heading x-text="`${name}: neizdevās augšupielādēt. Mēģini vēlreiz.`"></flux:callout.heading>
+      </flux:callout>
+    </template>
+  </div>
+  @foreach ($problems as $problem)
+    <flux:callout variant="danger" icon="x-mark" :heading="$problem" class="mt-3"/>
   @endforeach
 
   @if ($this->photos->isNotEmpty())
