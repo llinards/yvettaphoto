@@ -14,4 +14,8 @@
       @endif
     </ul>
   </div>
+  <ul class="page-width mt-10 flex flex-wrap gap-x-8 gap-y-3 text-xs">
+    <li>Designed by <a class="quiet-link" href="https://simpledesign.lv" target="_blank" rel="noopener">SIMPLE DESIGN</a></li>
+    <li>Developed by <a class="quiet-link" href="https://slmedia.lv" target="_blank" rel="noopener">S&amp;L MEDIA</a></li>
+  </ul>
 </footer>
