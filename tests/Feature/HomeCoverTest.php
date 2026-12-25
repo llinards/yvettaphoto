@@ -25,7 +25,7 @@ it('keeps the chosen point of the cover inside the photo', function (int $x, int
     signIn();
     $cover = Photo::factory()->cover()->for(Site::current(), 'model')->create();
 
-    Livewire::test(SinglePhoto::class, ['owner' => Site::current()])->call('setFocus', $x, $y);
+    Livewire::test(SinglePhoto::class, ['owner' => Site::current()])->call('setFocus', $x, $y)->assertDispatched('toast-show', toast('Redzamā vieta saglabāta.'));
 
     expect($cover->refresh()->focus())->toBe($focus);
 })->with([

@@ -2,6 +2,7 @@
   <flux:file-upload wire:model="uploads" multiple>
     <flux:file-upload.dropzone heading="Ievelc bildes šeit vai izvēlies tās" text="JPG, PNG, TIFF, HEIC, WebP vai AVIF, katra līdz 100 MB" with-progress inline/>
   </flux:file-upload>
+  <x-admin.uploading target="uploads" class="mt-3"/>
   @foreach ($errors->get('uploads') as $message)
     <flux:callout variant="danger" icon="x-mark" :heading="$message" class="mt-3"/>
   @endforeach
@@ -18,6 +19,9 @@
             @endif
           </button>
           <x-admin.handle class="absolute top-1.5 left-1.5 bg-white/90 shadow-xs"/>
+          @if (in_array($photo->id, $newPhotoIds, true))
+            <flux:badge size="sm" color="green" variant="solid" icon="check" class="pointer-events-none absolute right-1.5 bottom-1.5">Jauna</flux:badge>
+          @endif
         </li>
       @endforeach
     </ul>

@@ -75,7 +75,9 @@ it('shows the menu in the order it was dragged to, without pages taken out of it
         ['title' => 'Page three'],
     )->create();
 
-    Livewire::test(PageList::class)->call('sort', $third->id, 0)->call('toggleMenu', $second->id);
+    Livewire::test(PageList::class)
+        ->call('sort', $third->id, 0)->assertDispatched('toast-show', toast('Secība saglabāta.'))
+        ->call('toggleMenu', $second->id)->assertDispatched('toast-show', toast('Lapa izņemta no izvēlnes.'));
 
     get('/news')->assertSeeInOrder(['Page three', 'Page one'])->assertDontSee('Page two');
 });
@@ -91,7 +93,7 @@ it('keeps typed text when a section is added, moved or deleted', function () {
     expect($first->refresh()->body)->toBe('<p>Typed first</p>');
     expect($page->sections()->get()->last())->label->toBe('Read more')->position->toBe(3);
 
-    $editor->set("texts.{$first->id}.body", '<p>Typed second</p>')->call('sort', $first->id, 2);
+    $editor->set("texts.{$first->id}.body", '<p>Typed second</p>')->call('sort', $first->id, 2)->assertDispatched('toast-show', toast('Secība saglabāta.'));
     expect($page->sections()->get()->last())->id->toBe($first->id)->body->toBe('<p>Typed second</p>');
 
     $editor->set("texts.{$first->id}.body", '<p>Typed third</p>')->call('deleteSection', $second->id);

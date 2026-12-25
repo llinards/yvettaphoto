@@ -42,13 +42,20 @@
     @if ($photo && $canBeRemoved)
       <flux:button size="sm" variant="subtle" icon="trash" wire:click="remove" wire:confirm="Noņemt šo bildi?">Noņemt</flux:button>
     @endif
-    <flux:text wire:loading wire:target="upload" class="flex items-center gap-2">Augšupielādē…</flux:text>
+    <x-admin.uploading target="upload"/>
   </div>
   <flux:error name="upload"/>
 
   @if ($photo && $collection === 'cover')
     <div class="mt-6 max-w-2xl">
-      <flux:input wire:model.live.blur="alt" label="Attēla apraksts" placeholder="Ko bildē redz, vienā teikumā angliski"/>
+      @if ($photo->source_id)
+        <flux:heading>Attēla apraksts</flux:heading>
+        <flux:text class="mt-1">{{ $photo->alt ?? 'Bildei vēl nav apraksta.' }}</flux:text>
+        <flux:text class="mt-1">Titulbilde izmanto tās pašas bildes aprakstu no saraksta.</flux:text>
+        <flux:button size="sm" icon="pencil-square" class="mt-3" wire:click="$dispatch('open-photo', { id: {{ $photo->source_id }} })">Labot aprakstu</flux:button>
+      @else
+        <flux:input wire:model.live.blur="alt" label="Attēla apraksts" placeholder="Ko bildē redz, vienā teikumā angliski"/>
+      @endif
     </div>
   @endif
 </div>

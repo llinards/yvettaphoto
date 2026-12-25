@@ -53,6 +53,8 @@ class PageEditor extends Component
         $type = SectionType::from($type);
         $section = $this->page->sections()->create(['type' => $type, 'label' => $type === SectionType::ReadMore ? 'Read more' : null]);
         $this->loadTexts($section->refresh());
+
+        Flux::toast('Sadaļa pievienota.', variant: 'success');
     }
 
     public function sort(int $id, int $index): void
@@ -60,6 +62,8 @@ class PageEditor extends Component
         $this->store();
 
         Section::putInOrder(Reorder::move($this->page->sections()->pluck('id'), $id, $index));
+
+        Flux::toast('Secība saglabāta.', variant: 'success');
     }
 
     public function deleteSection(int $id): void

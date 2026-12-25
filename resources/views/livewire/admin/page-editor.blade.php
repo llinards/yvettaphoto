@@ -28,6 +28,7 @@
 
               <div class="space-y-6">
                 @if ($section->type === App\Enums\SectionType::ReadMore)
+                  <flux:text class="-mt-3">Apmeklētāji sākumā redz tikai pogu. Kad uz tās uzspiež, atveras teksts un bilde.</flux:text>
                   <flux:input wire:model="texts.{{ $section->id }}.label" label="Pogas teksts" class="max-w-xs"/>
                 @endif
                 @if ($section->type->hasPhoto())

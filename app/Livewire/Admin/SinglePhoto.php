@@ -49,6 +49,8 @@ class SinglePhoto extends Component
 
     public function updatedUpload(): void
     {
+        $isFirst = $this->photo === null;
+
         try {
             PhotoUpload::addTo($this->owner, $this->upload, $this->collection, ['alt' => $this->textOrNull($this->alt)]);
         } finally {
@@ -56,11 +58,13 @@ class SinglePhoto extends Component
         }
 
         unset($this->photo);
-        Flux::toast('Bilde nomainīta.', variant: 'success');
+        Flux::toast(heading: $isFirst ? 'Bilde pievienota' : 'Bilde nomainīta', text: 'Saglabāts.', duration: 8000, variant: 'success');
     }
 
     public function updatedAlt(): void
     {
+        abort_if($this->photo?->source_id !== null, 403);
+
         $this->validate(['alt' => ['nullable', 'string', 'max:1000']]);
 
         $this->photo?->update(['alt' => $this->textOrNull($this->alt)]);
@@ -74,6 +78,8 @@ class SinglePhoto extends Component
     public function setFocus(int $x, int $y): void
     {
         $this->photo?->update(['focus_x' => min(100, max(0, $x)), 'focus_y' => min(100, max(0, $y))]);
+
+        Flux::toast('Redzamā vieta saglabāta.', variant: 'success');
     }
 
     public function remove(): void
@@ -86,7 +92,7 @@ class SinglePhoto extends Component
         Flux::toast('Bilde noņemta.', variant: 'success');
     }
 
-    #[On('photo-replaced')]
+    #[On('photos-changed')]
     public function refreshPhoto(): void
     {
         unset($this->photo);

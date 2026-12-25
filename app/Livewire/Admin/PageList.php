@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\PageType;
 use App\Models\Page;
 use App\Support\Reorder;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -32,6 +33,8 @@ class PageList extends Component
         $ids = Page::orderBy('position')->pluck('id');
 
         Page::putInOrder(Reorder::move($ids, $id, $index));
+
+        Flux::toast('Secība saglabāta.', variant: 'success');
     }
 
     public function toggleMenu(int $id): void
@@ -39,6 +42,8 @@ class PageList extends Component
         $page = Page::findOrFail($id);
 
         $page->update(['is_in_menu' => ! $page->is_in_menu]);
+
+        Flux::toast($page->is_in_menu ? 'Lapa pievienota izvēlnei.' : 'Lapa izņemta no izvēlnes.', variant: 'success');
     }
 
     public function render(): View

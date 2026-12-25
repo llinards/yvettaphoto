@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -37,6 +38,10 @@ class PhotoGrid extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $uploads = [];
 
+    /** @var list<int> The photos of the latest upload, marked as new in the list. */
+    #[Locked]
+    public array $newPhotoIds = [];
+
     #[Locked]
     public ?int $openPhotoId = null;
 
@@ -47,10 +52,11 @@ class PhotoGrid extends Component
     public function updatedUploads(): void
     {
         $this->resetErrorBag('uploads');
+        $this->newPhotoIds = [];
 
         foreach ($this->uploads as $upload) {
             try {
-                PhotoUpload::addTo($this->owner, $upload);
+                $this->newPhotoIds[] = PhotoUpload::addTo($this->owner, $upload)->id;
             } catch (ValidationException $exception) {
                 $this->addError('uploads', "{$upload->getClientOriginalName()}: {$exception->validator->errors()->first()}");
             }
@@ -58,6 +64,15 @@ class PhotoGrid extends Component
 
         $this->uploads = [];
         unset($this->photos);
+
+        if ($this->newPhotoIds !== []) {
+            Flux::toast(
+                heading: trans_choice('{1} Bilde pievienota|[2,*] Pievienoto bilžu skaits: :count', count($this->newPhotoIds)),
+                text: 'Saglabāts. Jaunās bildes ir saraksta beigās.',
+                duration: 8000,
+                variant: 'success',
+            );
+        }
     }
 
     public function sort(int $id, int $index): void
@@ -66,8 +81,11 @@ class PhotoGrid extends Component
 
         Photo::setNewOrder(Reorder::move($ids, $id, $index)->all());
         unset($this->photos);
+
+        Flux::toast('Secība saglabāta.', variant: 'success');
     }
 
+    #[On('open-photo')]
     public function open(int $id): void
     {
         $photo = $this->findPhoto($id);
@@ -89,6 +107,7 @@ class PhotoGrid extends Component
         ]);
 
         unset($this->photos);
+        $this->dispatch('photos-changed');
         Flux::modal('photo')->close();
         Flux::toast('Bilde saglabāta.', variant: 'success');
     }
@@ -99,6 +118,7 @@ class PhotoGrid extends Component
 
         $this->openPhotoId = null;
         unset($this->photos);
+        $this->dispatch('photos-changed');
         Flux::modals()->close();
         Flux::toast('Bilde izdzēsta.', variant: 'success');
     }
@@ -112,9 +132,9 @@ class PhotoGrid extends Component
         $copy = sys_get_temp_dir().'/'.Str::uuid().'.'.$photo->extension;
         File::put($copy, $photo->stream());
 
-        $this->owner->addPhoto($copy, 'cover', ['alt' => $photo->alt]);
+        $this->owner->addPhoto($copy, 'cover', ['alt' => $photo->alt, 'source_id' => $photo->id]);
 
-        $this->dispatch('photo-replaced');
+        $this->dispatch('photos-changed');
         Flux::modal('photo')->close();
         Flux::toast('Titulbilde nomainīta.', variant: 'success');
     }

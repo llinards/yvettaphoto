@@ -104,7 +104,7 @@ it('shows visitors the series in the order they were dragged to', function () {
         ['title' => 'Third made'],
     )->create();
 
-    Livewire::test(SeriesList::class)->call('sort', $first->id, 0);
+    Livewire::test(SeriesList::class)->call('sort', $first->id, 0)->assertDispatched('toast-show', toast('Secība saglabāta.'));
 
     get('/portfolio')->assertSeeTextInOrder(['First made', 'Third made', 'Second made']);
 });

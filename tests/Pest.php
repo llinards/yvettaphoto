@@ -55,3 +55,11 @@ function cameraPhotoPath(): string
 {
     return Storage::disk('local')->path((string) cameraPhoto()->store('uploads', 'local'));
 }
+
+/**
+ * Checks for the short confirmation that the admin shows after saving.
+ */
+function toast(string $text): Closure
+{
+    return fn (string $event, array $toast): bool => $toast['slots']['text'] === $text;
+}

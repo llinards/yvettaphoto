@@ -13,6 +13,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 /**
  * @property string|null $title
  * @property string|null $alt
+ * @property int|null $source_id The photo this cover was chosen from. It gives the cover its description.
  * @property int $width
  * @property int $height
  * @property int $focus_x
@@ -31,6 +32,11 @@ class Photo extends Media
 
     protected static function booted(): void
     {
+        static::updated(function (Photo $photo): void {
+            if ($photo->wasChanged('alt')) {
+                self::where('source_id', $photo->id)->update(['alt' => $photo->alt]);
+            }
+        });
         static::deleted(fn (Photo $photo) => Storage::disk((string) $photo->conversions_disk)->deleteDirectory($photo->uuid));
     }
 

@@ -13,7 +13,7 @@ enum SectionType: string
         return match ($this) {
             self::Text => 'Teksts',
             self::Image => 'Attēls',
-            self::ReadMore => '“Lasīt vairāk”',
+            self::ReadMore => 'Izvēršams teksts',
         };
     }
 

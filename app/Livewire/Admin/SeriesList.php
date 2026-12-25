@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\Series;
 use App\Support\Reorder;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -33,6 +34,8 @@ class SeriesList extends Component
         $ids = Series::orderByDesc('position')->pluck('id');
 
         Series::putInOrder(Reorder::move($ids, $id, $index)->reverse());
+
+        Flux::toast('Secība saglabāta.', variant: 'success');
     }
 
     public function render(): View
