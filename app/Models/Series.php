@@ -2,31 +2,40 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasFixedSlug;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasPosition;
 use Database\Factories\SeriesFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 
-#[Fillable(['title', 'description'])]
+/**
+ * The portfolio shows the highest position first, so a new series starts at the top.
+ */
+#[Fillable(['title', 'title_lv', 'description', 'description_lv', 'is_visible', 'search_description'])]
 class Series extends Model implements HasMedia
 {
     /** @use HasFactory<SeriesFactory> */
-    use HasFactory, HasPhotos;
+    use HasFactory, HasFixedSlug, HasPhotos, HasPosition;
 
-    protected static function booted(): void
+    public function fullTitle(): string
     {
-        static::creating(function (Series $series): void {
-            $series->slug ??= self::freeSlug($series->title);
-            $series->position ??= (int) self::max('position') + 1;
-        });
+        return implode(' / ', array_filter([$this->title, $this->title_lv]));
     }
 
-    public function getRouteKeyName(): string
+    /**
+     * What visitors see, in the portfolio's order.
+     *
+     * @param  Builder<Series>  $query
+     */
+    #[Scope]
+    protected function published(Builder $query): void
     {
-        return 'slug';
+        $query->where('is_visible', true)->orderByDesc('position');
     }
 
     protected function photoName(): string
@@ -34,14 +43,11 @@ class Series extends Model implements HasMedia
         return $this->title;
     }
 
-    private static function freeSlug(string $title): string
+    /**
+     * @return array{is_visible: 'boolean'}
+     */
+    protected function casts(): array
     {
-        $base = $slug = Str::slug($title) ?: 'series';
-
-        for ($number = 2; self::where('slug', $slug)->exists(); $number++) {
-            $slug = "{$base}-{$number}";
-        }
-
-        return $slug;
+        return ['is_visible' => 'boolean'];
     }
 }

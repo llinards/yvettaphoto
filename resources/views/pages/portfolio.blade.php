@@ -5,7 +5,7 @@
     <div class="container">
       <div class="heading d-flex align-items-center justify-content-between">
         <div class="underline"></div>
-        <h1 class="text-uppercase main-header">Portfolio</h1>
+        <h1 class="text-uppercase main-header">{{ $page->title ?? 'Portfolio' }}</h1>
         <div class="underline"></div>
       </div>
       <div class="row">
@@ -16,7 +16,7 @@
                 <x-photo :photo="$series->cover" sizes="(min-width: 768px) 356px, 100vw" class="w-100 h-100"/>
               </div>
               <div class="category-title-overlay d-flex justify-content-center align-items-center">
-                <h4 class="text-uppercase text-center text-white m-0 p-0">{{ $series->title }}</h4>
+                <h4 class="text-uppercase text-center text-white m-0 p-0">{{ $series->fullTitle() }}</h4>
               </div>
             </a>
           </div>

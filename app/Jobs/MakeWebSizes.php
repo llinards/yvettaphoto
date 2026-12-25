@@ -51,8 +51,8 @@ class MakeWebSizes implements ShouldQueue
 
         $this->photo->update(['web_widths' => $widths->all()]);
 
-        if ($this->photo->collection_name === 'cover') {
-            $this->deleteReplacedCovers();
+        if ($this->photo->collection_name !== 'photos') {
+            $this->deleteReplacedPhotos();
         }
     }
 
@@ -133,9 +133,9 @@ class MakeWebSizes implements ShouldQueue
     }
 
     /**
-     * Visitors keep seeing the old cover until this point.
+     * Covers, logos and section images show one photo. Visitors keep seeing the old one until this point.
      */
-    private function deleteReplacedCovers(): void
+    private function deleteReplacedPhotos(): void
     {
         Photo::where($this->photo->only('model_type', 'model_id', 'collection_name'))
             ->where('id', '<', $this->photo->id)

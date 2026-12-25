@@ -1,17 +1,18 @@
-@extends('layouts.default', ['title' => 'Contact Me'])
+@extends('layouts.default', ['title' => $page->menuLabel()])
 @section('content')
   @include('inc.navbar', ['index' => false])
   <section>
     <div class="container">
       <div class="heading d-flex align-items-center justify-content-between">
         <div class="underline"></div>
-        <h1 class="text-uppercase text-center main-header">Contact<br/> Me</h1>
+        <h1 class="text-uppercase text-center main-header">{{ $page->title }}</h1>
         <div class="underline"></div>
       </div>
       @include('inc.status-messages')
+      @include('inc.sections')
       <div class="row justify-content-center">
         <div class="col-lg-10">
-          <p class="lead text-center main-text"><a href="mailto:info@yvettaphoto.com">info@yvettaphoto.com</a></p>
+          <p class="lead text-center main-text"><a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a></p>
           <form method="POST" action="/send-email" autocomplete="off" class="contact-form">
             @csrf
             @honeypot

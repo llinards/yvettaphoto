@@ -7,11 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ $title ? "{$title} | " : '' }}{{ config('app.name') }}</title>
   @fonts
+  <style>:root { --accent: {{ $site->accent_color }} }</style>
   @vite(['resources/css/site.css', 'resources/js/site.js'])
 </head>
 <body class="flex min-h-svh flex-col bg-white font-sans text-base font-normal">
-  <x-site.header :over-photo="$overPhoto"/>
+  <x-site.header :$site :$menu :$overPhoto/>
   <main class="flex-1">{{ $slot }}</main>
-  <x-site.footer/>
+  <x-site.footer :$site :$menu/>
 </body>
 </html>

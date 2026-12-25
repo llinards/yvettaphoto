@@ -15,6 +15,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $alt
  * @property int $width
  * @property int $height
+ * @property int $focus_x
+ * @property int $focus_y
  * @property array{make?: string, model?: string, lens?: string, iso?: int, aperture?: float, exposure?: string}|null $camera
  * @property list<int>|null $web_widths
  * @property string|null $legacy_key
@@ -48,6 +50,14 @@ class Photo extends Media
     }
 
     /**
+     * The part of the photo that stays visible when a page crops it, as a CSS object-position.
+     */
+    public function focus(): string
+    {
+        return "{$this->focus_x}% {$this->focus_y}%";
+    }
+
+    /**
      * The address of the largest web size.
      */
     public function webUrl(): string
@@ -74,7 +84,7 @@ class Photo extends Media
     }
 
     /**
-     * @return array<string, string>
+     * @return array{camera: 'array', web_widths: 'array'}
      */
     protected function casts(): array
     {

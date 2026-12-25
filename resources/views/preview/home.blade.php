@@ -1,10 +1,10 @@
 <x-site.layout over-photo>
   {{-- The photo runs behind the phone's browser bar, the text stays above it. --}}
-  <section class="relative h-lvh min-h-[34rem]">
-    <x-photo :photo="$cover" sizes="100vw" fetchpriority="high" class="absolute inset-0 size-full object-cover object-[78%_50%] lg:object-center"/>
+  <section @class(['relative h-lvh min-h-[34rem]', 'text-white' => $site->cover_tone === App\Enums\CoverTone::Light])>
+    <x-photo :photo="$cover" sizes="100vw" fetchpriority="high" class="absolute inset-0 size-full object-cover" style="object-position: {{ $cover?->focus() }}"/>
     <div class="page-width absolute inset-x-0 bottom-[calc(100lvh-100svh)] pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pb-14">
-      <h1 class="page-title">Iveta Lazdina</h1>
-      <p class="mt-3 max-w-[38ch] lg:text-lg">Latvian fine art photographer working between figuration and abstraction</p>
+      <h1 class="page-title">{{ $site->name }}</h1>
+      <p class="mt-3 max-w-[38ch] lg:text-lg">{{ $site->intro }}</p>
     </div>
   </section>
 

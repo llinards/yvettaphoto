@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+/* Photos are judged on a light page, so the admin has no dark mode. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+
+  --color-accent: #231f20;
+  --color-accent-content: #231f20;
+  --color-accent-foreground: #fff;
+}

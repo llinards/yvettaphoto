@@ -2,10 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\SectionType;
+use App\Models\Page;
 use App\Models\Photo;
 use App\Models\Post;
 use App\Models\Series;
 use App\Models\Site;
+use App\Support\LegacyText;
+use Database\Seeders\SiteContentSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -20,7 +24,7 @@ use Spatie\MediaLibrary\HasMedia;
 /**
  * Brings the content of the old site into the new tables. It can run again at any time: the old
  * site decides what exists and what the texts say, and everything only the new site stores
- * (alt texts, photo order, covers replaced there) stays as it is. Removed after the launch.
+ * (alt texts, photo order, covers replaced there, pages other than the CV) stays as it is. Removed after the launch.
  */
 #[Signature('import:legacy')]
 #[Description('Import series, news and photos from the old tables and files')]
@@ -47,9 +51,11 @@ class ImportLegacyContent extends Command
 
         [$this->missing, $this->seenKeys, $this->usedPaths, $this->added] = [[], [], [], 0];
 
+        $this->callSilent('db:seed', ['--class' => SiteContentSeeder::class, '--force' => true]);
         $this->importSeries();
         $this->importPosts();
-        $this->importPhoto(Site::current(), 'cover', 'site:cover', 'uploads/cover_photos/home-bg.jpg');
+        $this->importCv();
+        $this->importPhoto(Site::current(), 'cover', 'site:cover', 'uploads/cover_photos/home-bg.jpg', firstTime: ['focus_x' => 78]);
         $removed = $this->removeWhatTheOldSiteNoLongerHas();
 
         return $this->report($removed);
@@ -61,10 +67,14 @@ class ImportLegacyContent extends Command
 
         foreach (DB::table('categories')->orderBy('created_at')->orderBy('id')->get() as $old) {
             $series = Series::firstWhere('legacy_id', $old->id) ?? (new Series)->forceFill(['legacy_id' => $old->id]);
+            [$title, $latvianTitle] = LegacyText::splitTitle($old->name);
+            [$description, $latvianDescription] = LegacyText::splitText($old->description);
             $series->forceFill([
-                'title' => $old->name,
+                'title' => $title,
+                'title_lv' => $latvianTitle,
                 'slug' => $old->category_slug,
-                'description' => $old->description,
+                'description' => $description,
+                'description_lv' => $latvianDescription,
                 'created_at' => $old->created_at,
             ])->save();
 
@@ -88,7 +98,7 @@ class ImportLegacyContent extends Command
             $post = Post::firstWhere('legacy_id', $old->id) ?? (new Post)->forceFill(['legacy_id' => $old->id]);
             $post->forceFill([
                 'title' => $old->title,
-                'body' => $old->description,
+                'body' => LegacyText::tidy($old->description) ?? '',
                 'published_at' => $old->created_at,
             ])->save();
 
@@ -98,11 +108,21 @@ class ImportLegacyContent extends Command
         }
     }
 
+    private function importCv(): void
+    {
+        $content = DB::table('cvs')->value('content');
+
+        if (filled($content)) {
+            Page::firstWhere('slug', 'cv')?->sections()->updateOrCreate(['type' => SectionType::Text], ['body' => $content]);
+        }
+    }
+
     /**
      * @param  Series|Post|Site  $owner
      * @param  array<string, string|null>  $texts
+     * @param  array<string, int>  $firstTime  Set when the photo is added, never on a later import.
      */
-    private function importPhoto(HasMedia $owner, string $collection, string $key, string $path, array $texts = []): void
+    private function importPhoto(HasMedia $owner, string $collection, string $key, string $path, array $texts = [], array $firstTime = []): void
     {
         $this->seenKeys[] = $key;
         $this->usedPaths[] = $path;
@@ -127,7 +147,7 @@ class ImportLegacyContent extends Command
         }
 
         $photo?->delete();
-        $owner->addPhoto($this->copyToTemporaryFile($path), $collection, ['legacy_key' => $key, 'legacy_path' => $path, ...$texts]);
+        $owner->addPhoto($this->copyToTemporaryFile($path), $collection, ['legacy_key' => $key, 'legacy_path' => $path, ...$texts, ...$firstTime]);
         $this->added++;
     }
 

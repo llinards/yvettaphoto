@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Page;
 use App\Models\Photo;
 use App\Models\Post;
 use App\Models\Series;
@@ -54,6 +55,21 @@ it('imports series, news, photos and the home cover', function () {
     expect(Storage::disk('legacy')->allFiles())->toHaveCount(5);
 });
 
+it('separates English from Latvian and moves the CV to its page', function () {
+    oldSite();
+    DB::table('categories')->update(['name' => 'Spring / Pavasaris', 'description' => '<p>EN</p><p>Light</p><p>LV</p><p>Gaisma</p>']);
+    DB::table('cvs')->insert(['content' => '<p>2026 Imagined</p>']);
+
+    artisan('import:legacy')->assertSuccessful();
+
+    expect(Series::sole())
+        ->title->toBe('Spring')
+        ->title_lv->toBe('Pavasaris')
+        ->description->toContain('Light')->not->toContain('Gaisma')
+        ->description_lv->toBe('<p>Gaisma</p>');
+    expect(Page::firstWhere('slug', 'cv')->sections()->sole()->body)->toBe('<p>2026 Imagined</p>');
+});
+
 it('changes nothing when it runs again', function () {
     oldSite();
     artisan('import:legacy')->assertSuccessful();
@@ -105,7 +121,7 @@ it('names missing files, imports the rest and fails', function () {
 
     artisan('import:legacy')->expectsOutputToContain('uploads/spring/second.jpg')->assertFailed();
 
-    assertDatabaseCount('media', 4);
+    expect(Photo::whereNotNull('legacy_path')->count())->toBe(4);
 });
 
 it('changes nothing when the old tables are empty', function () {

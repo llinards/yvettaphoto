@@ -5,7 +5,7 @@
     <div class="container">
       <div class="heading d-flex align-items-center justify-content-between">
         <div class="underline"></div>
-        <h1 class="text-uppercase text-center main-header">news</h1>
+        <h1 class="text-uppercase text-center main-header">{{ $page->title ?? 'News' }}</h1>
         <div class="underline"></div>
       </div>
       @foreach($posts as $post)

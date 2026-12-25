@@ -30,18 +30,6 @@ $(function () {
     });
   }
 
-  const bioReadMore = document.getElementById("read-more-bio-btn") || null;
-  if (bioReadMore != null) {
-    bioReadMore.addEventListener("click", () => {
-      let isExpanded = bioReadMore.getAttribute("aria-expanded");
-      if (isExpanded == "false") {
-        bioReadMore.textContent = "Close";
-      } else {
-        bioReadMore.textContent = "Read More";
-      }
-    });
-  }
-
   const documentHeight = () => {
     const doc = document.documentElement
     doc.style.setProperty('--doc-height', `${window.innerHeight}px`)

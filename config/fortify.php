@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Middleware\UseLatvian;
 use Laravel\Fortify\Features;
 
 return [
     'guard' => 'web',
-    'middleware' => ['web'],
+    'middleware' => ['web', UseLatvian::class],
     'auth_middleware' => 'auth',
     'passwords' => 'users',
     'username' => 'email',

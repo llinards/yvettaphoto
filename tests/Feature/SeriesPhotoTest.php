@@ -1,47 +1,39 @@
 <?php
 
+use App\Livewire\Admin\PhotoGrid;
 use App\Models\Photo;
 use App\Models\Series;
 use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
 
-use function Pest\Laravel\assertDatabaseEmpty;
 use function Pest\Laravel\assertModelExists;
 use function Pest\Laravel\assertModelMissing;
-use function Pest\Laravel\delete;
-use function Pest\Laravel\get;
-use function Pest\Laravel\patch;
-use function Pest\Laravel\post;
 
-it('opens the photos of a series', function () {
+it('shows the photos of a series', function () {
     signIn();
     $photo = Photo::factory()->create(['file_name' => 'birch.jpg']);
 
-    get(route('admin.series.photos.index', $photo->model))->assertSuccessful()->assertSee('birch-1600.webp');
+    Livewire::test(PhotoGrid::class, ['owner' => $photo->model])->assertSee('birch-1600.webp');
 });
 
 it('tells the admin that a photo is still being processed', function () {
     signIn();
     $photo = Photo::factory()->processing()->create();
 
-    get(route('admin.series.photos.index', $photo->model))->assertSuccessful()->assertSee('Bilde tiek apstrādāta');
+    Livewire::test(PhotoGrid::class, ['owner' => $photo->model])->assertSee('Tiek apstrādāta');
 });
 
-it('adds several photos to a series in the chosen order', function () {
+it('adds several photos after the existing ones in the chosen order', function () {
     fakePhotoDisks();
     signIn();
     $series = Series::factory()->create();
-    $photos = [
-        uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1200, 800), 'photos'),
-        uploadTemporarily(UploadedFile::fake()->image('two.jpg', 800, 1200), 'photos'),
-    ];
+    $existing = Photo::factory()->for($series, 'model')->create();
 
-    $response = post(route('admin.series.photos.store', $series), ['photos' => $photos]);
+    Livewire::test(PhotoGrid::class, ['owner' => $series])
+        ->set('uploads', [UploadedFile::fake()->image('one.jpg', 1200, 800), UploadedFile::fake()->image('two.jpg', 800, 1200)])
+        ->assertHasNoErrors();
 
-    $response->assertSessionHas('success', 'Pievienots!');
-    expect($series->photos->map->only('width', 'height', 'camera')->all())->toBe([
-        ['width' => 1200, 'height' => 800, 'camera' => null],
-        ['width' => 800, 'height' => 1200, 'camera' => null],
-    ]);
+    expect($series->photos->pluck('width')->all())->toBe([$existing->width, 1200, 800]);
 });
 
 it('reads the camera details and the upright size from a photo', function () {
@@ -49,7 +41,7 @@ it('reads the camera details and the upright size from a photo', function () {
     signIn();
     $series = Series::factory()->create();
 
-    post(route('admin.series.photos.store', $series), ['photos' => [uploadTemporarily(cameraPhoto(), 'photos')]]);
+    Livewire::test(PhotoGrid::class, ['owner' => $series])->set('uploads', [cameraPhoto()]);
 
     expect($series->photos()->sole())
         ->width->toBe(80)
@@ -57,23 +49,58 @@ it('reads the camera details and the upright size from a photo', function () {
         ->camera->toEqual(['make' => 'Canon', 'model' => 'Canon EOS R5', 'iso' => 400, 'aperture' => 2.8, 'exposure' => '1/250']);
 });
 
-it('requires photos', function () {
+it('moves a dragged photo to its new place', function () {
     signIn();
     $series = Series::factory()->create();
+    [$first, $second, $third] = Photo::factory()->count(3)->for($series, 'model')->create();
 
-    post(route('admin.series.photos.store', $series))->assertSessionHasErrors(['photos' => 'Nav izvēlētas bildes!']);
+    Livewire::test(PhotoGrid::class, ['owner' => $series])->call('sort', $third->id, 1);
 
-    assertDatabaseEmpty('media');
+    expect($series->photos()->pluck('id')->all())->toBe([$first->id, $third->id, $second->id]);
 });
 
 it('updates the title and alt text of a photo', function () {
     signIn();
     $photo = Photo::factory()->create();
 
-    $response = patch(route('admin.photos.update', $photo), ['title' => 'Thaw', 'alt' => 'A birch at dawn']);
+    Livewire::test(PhotoGrid::class, ['owner' => $photo->model])
+        ->call('open', $photo->id)
+        ->set('title', 'Thaw')
+        ->set('alt', 'A birch at dawn')
+        ->call('save')
+        ->assertHasNoErrors();
 
-    $response->assertSessionHas('success', 'Atjaunots!');
     expect($photo->refresh())->title->toBe('Thaw')->alt->toBe('A birch at dawn');
+});
+
+it('copies a photo to the cover, so the cover stays when the photo is deleted', function () {
+    fakePhotoDisks();
+    signIn();
+    $series = Series::factory()->create();
+    $photo = $series->addPhoto(cameraPhotoPath(), attributes: ['alt' => 'A birch at dawn']);
+
+    Livewire::test(PhotoGrid::class, ['owner' => $series])
+        ->call('open', $photo->id)
+        ->call('useAsCover')
+        ->assertDispatched('photo-replaced')
+        ->call('open', $photo->id)
+        ->call('delete');
+
+    assertModelMissing($photo);
+    expect($series->refresh()->cover)->alt->toBe('A birch at dawn')->height->toBe(160)->isReady()->toBeTrue();
+    expect(imageOn('originals', $series->cover->getPathRelativeToRoot())->getImageWidth())->toBe(160);
+});
+
+it('downloads the untouched original', function () {
+    fakePhotoDisks();
+    signIn();
+    $series = Series::factory()->create(['title' => 'Spring']);
+    $photo = $series->addPhoto(cameraPhotoPath());
+
+    Livewire::test(PhotoGrid::class, ['owner' => $series])
+        ->call('open', $photo->id)
+        ->call('download')
+        ->assertFileDownloaded('spring.jpg', cameraPhoto()->getContent());
 });
 
 it('deletes one photo and keeps the others', function () {
@@ -81,9 +108,17 @@ it('deletes one photo and keeps the others', function () {
     signIn();
     [$removed, $kept] = Photo::factory()->count(2)->for(Series::factory(), 'model')->create();
 
-    $response = delete(route('admin.photos.destroy', $removed));
+    Livewire::test(PhotoGrid::class, ['owner' => $removed->model])
+        ->call('open', $removed->id)
+        ->call('delete');
 
-    $response->assertSessionHas('success', 'Bilde izdzēsta!');
     assertModelMissing($removed);
     assertModelExists($kept);
+});
+
+it('does not open a photo of another series', function () {
+    signIn();
+    $photo = Photo::factory()->create();
+
+    Livewire::test(PhotoGrid::class, ['owner' => Series::factory()->create()])->call('open', $photo->id)->assertNotFound();
 });

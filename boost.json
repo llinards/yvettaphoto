@@ -10,6 +10,9 @@
         "infer-conventions",
         "fortify-development",
         "laravel-best-practices",
-        "testing-best-practices"
+        "testing-best-practices",
+        "fluxui-development",
+        "livewire-development",
+        "tailwindcss-development"
     ]
 }

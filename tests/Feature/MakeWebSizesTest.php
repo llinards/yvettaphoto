@@ -55,7 +55,7 @@ it('keeps the colour profile and removes location and camera details from the we
 });
 
 it('never changes the original', function () {
-    $original = file_get_contents(cameraPhoto()->getPathname());
+    $original = cameraPhoto()->getContent();
 
     $photo = addToSeries(cameraPhoto());
 

@@ -20,20 +20,34 @@ trait HasPhotos
      */
     public function photos(): MorphMany
     {
-        return $this->morphMany(Photo::class, 'model')
-            ->where('collection_name', 'photos')
-            ->orderBy('order_column');
+        return $this->photosIn('photos')->orderBy('order_column');
     }
 
     /**
-     * The newest cover. A replaced one stays until the web sizes of its successor are ready.
-     *
+     * @return MorphMany<Photo, $this>
+     */
+    public function photosIn(string $collection): MorphMany
+    {
+        return $this->morphMany(Photo::class, 'model')->where('collection_name', $collection);
+    }
+
+    /**
      * @return MorphOne<Photo, $this>
      */
     public function cover(): MorphOne
     {
+        return $this->newestPhoto('cover');
+    }
+
+    /**
+     * For collections that show one photo. A replaced one stays until the web sizes of its successor are ready.
+     *
+     * @return MorphOne<Photo, $this>
+     */
+    protected function newestPhoto(string $collection): MorphOne
+    {
         return $this->morphOne(Photo::class, 'model')
-            ->where('collection_name', 'cover')
+            ->where('collection_name', $collection)
             ->latest('id');
     }
 

@@ -1,17 +1,21 @@
 <?php
 
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
 
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\call;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 it('sends guests to the login page from every admin address', function () {
     $adminRoutes = collect(Route::getRoutes()->getRoutes())
@@ -26,10 +30,35 @@ it('sends guests to the login page from every admin address', function () {
     });
 });
 
-it('shows the dashboard to a signed-in user', function () {
+it('opens the portfolio first for a signed-in user', function () {
     signIn();
 
-    get('/admin')->assertSuccessful();
+    get('/admin')->assertRedirect(route('admin.series.index'));
+});
+
+it('opens the screens without a record of their own', function (string $route) {
+    signIn();
+
+    get(route($route))->assertSuccessful();
+})->with(['admin.series.index', 'admin.posts.index', 'admin.pages.index', 'admin.home', 'admin.settings']);
+
+it('stops saving once the user is signed out', function () {
+    signIn();
+    preg_match('/wire:snapshot="([^"]+)"[^>]*wire:name="admin.settings-editor"/', get(route('admin.settings'))->content(), $found);
+    $save = fn () => postJson(Livewire::getUpdateUri(), ['components' => [[
+        'snapshot' => html_entity_decode($found[1], ENT_QUOTES),
+        'updates' => ['footer' => 'Changed'],
+        'calls' => [['method' => 'save', 'params' => [], 'metadata' => []]],
+    ]]], ['X-Livewire' => '1']);
+
+    Auth::forgetGuards();
+    session()->flush();
+    $save()->assertUnauthorized();
+    expect(Site::current()->footer)->not->toBe('Changed');
+
+    signIn();
+    $save()->assertSuccessful();
+    expect(Site::current()->footer)->toBe('Changed');
 });
 
 it('signs a user in with the right password', function () {
@@ -76,7 +105,7 @@ it('signs a user out', function () {
 
 it('does not let visitors register', function () {
     get('/register')->assertNotFound();
-    post('/register')->assertNotFound();
+    post('/register')->assertMethodNotAllowed();
 });
 
 it('emails a link that opens the new password form', function () {

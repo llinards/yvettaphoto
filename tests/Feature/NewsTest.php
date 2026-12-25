@@ -1,87 +1,95 @@
 <?php
 
+use App\Livewire\Admin\PhotoGrid;
+use App\Livewire\Admin\PostEditor;
+use App\Livewire\Admin\PostList;
 use App\Models\Photo;
 use App\Models\Post;
 use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseEmpty;
 use function Pest\Laravel\assertModelExists;
 use function Pest\Laravel\assertModelMissing;
-use function Pest\Laravel\delete;
 use function Pest\Laravel\freezeSecond;
 use function Pest\Laravel\get;
-use function Pest\Laravel\patch;
-use function Pest\Laravel\post;
 
-it('opens the news list, create and edit pages', function () {
+it('opens the news list and the editor', function () {
     signIn();
     $post = Post::factory()->create();
 
     get(route('admin.posts.index'))->assertSuccessful()->assertSee($post->title);
-    get(route('admin.posts.create'))->assertSuccessful();
     get(route('admin.posts.edit', $post))->assertSuccessful()->assertSee($post->title);
 });
 
-it('publishes news with several photos', function () {
+it('creates news that visitors do not see yet', function () {
     freezeSecond();
-    fakePhotoDisks();
     signIn();
-    $photos = [
-        uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1920, 1080), 'photos'),
-        uploadTemporarily(UploadedFile::fake()->image('two.jpg', 1920, 1080), 'photos'),
-    ];
 
-    $response = post(route('admin.posts.store'), ['title' => 'Test News', 'body' => 'Text of the news', 'photos' => $photos]);
+    Livewire::test(PostList::class)
+        ->set('title', 'Test News')
+        ->call('create')
+        ->assertRedirect(route('admin.posts.edit', Post::sole()));
 
-    $response->assertRedirect(route('admin.posts.index'))->assertSessionHas('success', 'Ziņa pievienota!');
-    $post = Post::sole();
-    expect($post)->title->toBe('Test News')->body->toBe('Text of the news')->published_at->toEqual(now());
-    expect($post->photos)->toHaveCount(2);
+    expect(Post::sole())->title->toBe('Test News')->published_at->toEqual(now())->is_visible->toBeFalse();
+    get('/news')->assertSuccessful()->assertDontSee('Test News');
 });
 
-it('requires a title, text and photos for news', function () {
+it('requires a title for news', function () {
     signIn();
 
-    $response = post(route('admin.posts.store'), ['title' => '', 'body' => '', 'photos' => []]);
+    Livewire::test(PostList::class)
+        ->call('create')
+        ->assertHasErrors(['title' => 'required']);
 
-    $response->assertSessionHasErrors([
-        'title' => 'Nav ievadīts virsraksts!',
-        'body' => 'Nav ievadīts teksts!',
-        'photos' => 'Nav pievienotas bildes!',
-    ]);
     assertDatabaseEmpty('posts');
 });
 
-it('rejects a title longer than 100 characters', function () {
+it('saves changed news', function () {
     signIn();
+    $post = Post::factory()->create(['published_at' => '2026-03-05 14:30:00', 'is_visible' => false]);
 
-    $response = post(route('admin.posts.store'), ['title' => str_repeat('a', 101)]);
+    Livewire::test(PostEditor::class, ['post' => $post])
+        ->assertSet('date', '2026-03-05')
+        ->set('title', 'Updated News')
+        ->set('body', '<p>Updated text</p>')
+        ->set('date', '2026-04-01')
+        ->set('is_visible', true)
+        ->call('save')
+        ->assertHasNoErrors();
 
-    $response->assertSessionHasErrors(['title' => 'Virsrakts ir pārāk garš! Maksimālais simbolu skaits ir 100.']);
+    expect($post->refresh())
+        ->title->toBe('Updated News')
+        ->body->toBe('<p>Updated text</p>')
+        ->published_at->toDateTimeString()->toBe('2026-04-01 14:30:00')
+        ->is_visible->toBeTrue();
 });
 
-it('updates news and adds photos to the existing ones', function () {
+it('keeps the old news when the new details are not valid', function (array $changes, string $field) {
+    signIn();
+    $post = Post::factory()->create(['title' => 'Unchanged'])->refresh();
+
+    Livewire::test(PostEditor::class, ['post' => $post])
+        ->set($changes)
+        ->call('save')
+        ->assertHasErrors($field);
+
+    expect($post->refresh()->title)->toBe('Unchanged');
+})->with([
+    'no title' => [['title' => ''], 'title'],
+    'title too long' => [['title' => str_repeat('a', 256)], 'title'],
+    'no date' => [['title' => 'Changed', 'date' => null], 'date'],
+]);
+
+it('adds photos to the existing ones of news', function () {
     fakePhotoDisks();
     signIn();
     $post = Post::factory()->create();
     $existing = Photo::factory()->for($post, 'model')->create();
-    $photo = uploadTemporarily(UploadedFile::fake()->image('one.jpg', 1920, 1080), 'photos');
 
-    $response = patch(route('admin.posts.update', $post), ['title' => 'Updated News', 'body' => 'Updated text', 'photos' => [$photo]]);
+    Livewire::test(PhotoGrid::class, ['owner' => $post])->set('uploads', [UploadedFile::fake()->image('one.jpg', 1920, 1080)]);
 
-    $response->assertSessionHas('success', 'Ziņa atjaunota!');
-    expect($post->refresh())->title->toBe('Updated News')->body->toBe('Updated text');
     expect($post->photos)->toHaveCount(2)->first()->id->toBe($existing->id);
-});
-
-it('requires a title and text when updating news', function () {
-    signIn();
-    $post = Post::factory()->create(['title' => 'Unchanged']);
-
-    $response = patch(route('admin.posts.update', $post), ['title' => '', 'body' => '']);
-
-    $response->assertSessionHasErrors(['title' => 'Nav ievadīts virsraksts!', 'body' => 'Nav ievadīts teksts!']);
-    expect($post->refresh()->title)->toBe('Unchanged');
 });
 
 it('deletes one photo from news', function () {
@@ -89,7 +97,7 @@ it('deletes one photo from news', function () {
     signIn();
     $photo = Photo::factory()->for(Post::factory(), 'model')->create();
 
-    delete(route('admin.photos.destroy', $photo))->assertSessionHas('success', 'Bilde izdzēsta!');
+    Livewire::test(PhotoGrid::class, ['owner' => $photo->model])->call('open', $photo->id)->call('delete');
 
     assertModelMissing($photo);
     assertModelExists($photo->model);
@@ -100,7 +108,9 @@ it('deletes news with its photos', function () {
     signIn();
     $photo = Photo::factory()->for(Post::factory(), 'model')->create();
 
-    delete(route('admin.posts.destroy', $photo->model))->assertSessionHas('success', 'Ziņa izdzēsta!');
+    Livewire::test(PostEditor::class, ['post' => $photo->model->refresh()])
+        ->call('delete')
+        ->assertRedirect(route('admin.posts.index'));
 
     assertModelMissing($photo->model);
     assertModelMissing($photo);

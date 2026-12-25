@@ -1,4 +1,8 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
+@source '../views/components/site';
+@source '../views/components/photo.blade.php';
+@source '../views/preview';
+@source '../js/site.js';
 
 @theme {
   --color-*: initial;
@@ -6,6 +10,7 @@
   --color-ink: #231f20; /* The black of the logo. */
   --color-slate: #69676b;
   --color-mist: #e9e7e6;
+  --color-accent: var(--accent, var(--color-ink)); /* Links. Set in the admin. */
 
   --spacing-edge: clamp(1.25rem, 4vw, 4rem);
   --container-page: 90rem;
@@ -41,6 +46,7 @@
 }
 
 @utility quiet-link {
+  color: var(--color-accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.4em;
@@ -61,6 +67,7 @@
   }
 
   & a {
+    color: var(--color-accent);
     text-decoration: underline;
     text-underline-offset: 0.3em;
   }
@@ -138,6 +145,11 @@
       max-width: min(100%, var(--native) * 1px);
       max-height: 100%;
       background: none;
+
+      /* Leaves room for two lines of title. */
+      &:not(:only-child) {
+        max-height: calc(100% - 3.25rem);
+      }
     }
   }
 }

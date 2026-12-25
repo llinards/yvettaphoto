@@ -1,4 +1,4 @@
-@extends('layouts.default', ['title' => $series->title ])
+@extends('layouts.default', ['title' => $series->fullTitle()])
 @section('content')
   @include('inc.navbar', ['index' => false, 'photos' => true])
   <section id="photos">
@@ -6,14 +6,18 @@
       <div class="heading d-flex align-items-center justify-content-between">
         <div class="underline"></div>
         <h1 class="text-uppercase text-center main-header">
-          {{ $series->title }}
+          {{ $series->fullTitle() }}
         </h1>
         <div class="underline"></div>
       </div>
       @if(isset($series->description))
         <div class="row mx-auto">
           <div class="lead main-text">
-            {!! $series->description  !!}
+            {!! $series->description !!}
+            @if ($series->description_lv)
+              <hr>
+              <div lang="lv">{!! $series->description_lv !!}</div>
+            @endif
           </div>
         </div>
       @endif

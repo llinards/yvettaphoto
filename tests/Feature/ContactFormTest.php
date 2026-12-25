@@ -1,11 +1,14 @@
 <?php
 
 use App\Mail\Contact;
+use App\Models\Site;
+use Database\Seeders\SiteContentSeeder;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Honeypot\EncryptedTime;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
+use function Pest\Laravel\seed;
 
 /**
  * @param  array<string, string>  $overrides
@@ -31,6 +34,15 @@ it('sends the message to the site mailbox', function () {
     $response->assertSessionHas('success', 'Thanks! Your  e-mail has been sent!');
     Mail::assertSent(Contact::class, 'info@yvettaphoto.com');
     Mail::assertSentCount(1);
+});
+
+it('sends the message to the address from the settings', function () {
+    Mail::fake();
+    Site::current()->update(['contact_email' => 'studio@example.com']);
+
+    post('/send-email', contactMessage());
+
+    Mail::assertSent(Contact::class, 'studio@example.com');
 });
 
 it('puts the visitor details in the message and escapes them', function () {
@@ -71,6 +83,9 @@ it('tells the visitor when sending fails', function () {
 });
 
 it('includes the spam trap in the form', function () {
+    fakePhotoDisks();
+    seed(SiteContentSeeder::class);
+
     get('/contact-me')->assertSee('name="valid_from"', false)->assertSee('name="my_name_', false);
 });
 

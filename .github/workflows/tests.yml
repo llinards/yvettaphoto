@@ -19,6 +19,11 @@ jobs:
           extensions: exif, gd, imagick, pdo_sqlite
           coverage: none
 
+      - run: composer config http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
+        env:
+          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+
       - run: composer install --no-interaction --prefer-dist
 
       - run: cp .env.example .env
