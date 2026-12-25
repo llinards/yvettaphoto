@@ -1,13 +1,16 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\SiteContentSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\seed;
 
 pest()->extend(TestCase::class)
     ->use(LazilyRefreshDatabase::class)
@@ -16,6 +19,15 @@ pest()->extend(TestCase::class)
         Http::preventStrayRequests();
     })
     ->in('Feature');
+
+pest()->extend(TestCase::class)
+    ->use(LazilyRefreshDatabase::class)
+    ->beforeEach(function () {
+        Vite::useHotFile(storage_path('framework/testing/hot')); // Browser tests use the built files, also while npm run dev is running.
+        fakePhotoDisks();
+        seed(SiteContentSeeder::class);
+    })
+    ->in('Browser');
 
 function signIn(): User
 {

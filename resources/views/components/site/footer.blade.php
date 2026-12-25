@@ -10,7 +10,7 @@
         <li><a class="quiet-link" href="{{ $link['url'] }}" target="_blank" rel="noopener">{{ $link['label'] }}</a></li>
       @endforeach
       @if ($contact)
-        <li><a class="quiet-link" href="{{ $contact->url() }}">{{ $contact->menuLabel() }}</a></li>
+        <li><a class="quiet-link" href="{{ $contact->url() }}" wire:navigate.hover>{{ $contact->menuLabel() }}</a></li>
       @endif
     </ul>
   </div>

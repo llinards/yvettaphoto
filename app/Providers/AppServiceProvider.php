@@ -29,6 +29,6 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
         ]);
 
-        View::composer(['components.site.layout', 'inc.navbar', 'inc.footer'], SiteComposer::class);
+        View::composer('components.site.layout', SiteComposer::class);
     }
 }

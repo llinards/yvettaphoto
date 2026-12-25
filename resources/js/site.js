@@ -1,6 +1,5 @@
-const viewer = document.querySelector('[data-viewer]');
-
-if (viewer) {
+/** Makes the photos of a series open full screen. */
+const startViewer = (viewer, signal) => {
   const strip = viewer.querySelector('[data-strip]');
   const counter = viewer.querySelector('[data-counter]');
   const slides = [...strip.children];
@@ -55,7 +54,7 @@ if (viewer) {
       viewer.showModal();
       show(index, 'instant');
     }, imageOf(index));
-  }));
+  }, {signal}));
 
   strip.addEventListener('scroll', () => {
     const index = Math.round(strip.scrollLeft / strip.clientWidth);
@@ -64,15 +63,15 @@ if (viewer) {
       current = index;
       update();
     }
-  }, {passive: true});
+  }, {passive: true, signal});
 
-  viewer.querySelector('[data-previous]').addEventListener('click', () => show(current - 1));
-  viewer.querySelector('[data-next]').addEventListener('click', () => show(current + 1));
-  viewer.querySelector('[data-close]').addEventListener('click', (event) => close(event.detail === 0));
+  viewer.querySelector('[data-previous]').addEventListener('click', () => show(current - 1), {signal});
+  viewer.querySelector('[data-next]').addEventListener('click', () => show(current + 1), {signal});
+  viewer.querySelector('[data-close]').addEventListener('click', (event) => close(event.detail === 0), {signal});
   viewer.addEventListener('cancel', (event) => {
     event.preventDefault();
     close(true);
-  });
+  }, {signal});
   viewer.addEventListener('keydown', (event) => {
     const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
 
@@ -80,9 +79,23 @@ if (viewer) {
       event.preventDefault();
       show(current + step);
     }
-  });
-  addEventListener('resize', () => viewer.open && show(current, 'instant'));
-}
+  }, {signal});
+  addEventListener('resize', () => viewer.open && show(current, 'instant'), {signal});
+};
+
+// Pages open without a reload, so each new page starts its own viewer and the last page's one is let go.
+let leaving = new AbortController();
+
+document.addEventListener('livewire:navigated', () => {
+  leaving.abort();
+  leaving = new AbortController();
+
+  const viewer = document.querySelector('[data-viewer]');
+
+  if (viewer) {
+    startViewer(viewer, leaving.signal);
+  }
+});
 
 document.addEventListener('contextmenu', (event) => {
   if (event.target instanceof HTMLImageElement) {

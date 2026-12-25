@@ -1,19 +1,10 @@
-<!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>404 | YVETTA PHOTO</title>
-  @vite('resources/sass/app.scss')
-</head>
-<body>
-<section class="d-flex justify-content-center align-items-center flex-column mx-2 maintenance-page">
-  <div class="text-center mb-2">
-    <img src="../img/logo-black.png" class="img-fluid w-25" alt="YVETTA PHOTO logo">
+@use(App\Enums\SiteText)
+@php($site = App\Models\Site::current())
+
+<x-site.layout :title="$site->text(SiteText::NotFoundTitle)">
+  <div class="page-width pt-8 lg:pt-14">
+    <h1 class="page-title">{{ $site->text(SiteText::NotFoundTitle) }}</h1>
+    <p class="mt-6 max-w-[60ch] text-lg leading-relaxed">{{ $site->text(SiteText::NotFoundText) }}</p>
+    <p class="mt-8"><a href="{{ route('portfolio.index') }}" wire:navigate.hover class="quiet-link">Portfolio</a></p>
   </div>
-  <h2 class="fw-bold text-center text-uppercase">Page not found!</h2>
-</section>
-</body>
-</html>
+</x-site.layout>

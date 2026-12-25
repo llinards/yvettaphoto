@@ -43,6 +43,20 @@ it('hides photos that are still being processed', function () {
     get(route('portfolio.show', $photo->model))->assertSuccessful()->assertDontSee('unfinished')->assertDontSee('apstrādāta');
 });
 
+it('leads from each series to the next one and from the last to the first', function () {
+    Series::factory()->count(3)->sequence(['title' => 'Winter'], ['title' => 'Spring'], ['title' => 'Summer'])->create();
+    Series::factory()->create(['title' => 'Draft', 'is_visible' => false]);
+
+    get('/portfolio/summer')->assertSeeInOrder(['Next series', 'Spring']);
+    get('/portfolio/winter')->assertSeeInOrder(['Next series', 'Summer'])->assertDontSee('Draft');
+});
+
+it('leaves out the next series when there is only one', function () {
+    $series = Series::factory()->create();
+
+    get(route('portfolio.show', $series))->assertSuccessful()->assertDontSee('Next series');
+});
+
 it('shows the not found page for an unknown series', function () {
     get('/portfolio/unknown')->assertNotFound();
 });

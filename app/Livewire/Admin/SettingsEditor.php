@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\SiteText;
 use App\Livewire\Admin\Concerns\CleansInput;
+use App\Livewire\Admin\Concerns\EditsSiteTexts;
 use App\Models\Site;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -13,7 +15,7 @@ use Livewire\Component;
 #[Title('Iestatījumi')]
 class SettingsEditor extends Component
 {
-    use CleansInput;
+    use CleansInput, EditsSiteTexts;
 
     public Site $site;
 
@@ -55,6 +57,7 @@ class SettingsEditor extends Component
             'search_description' => ['nullable', 'string', 'max:300'],
             'links.*.label' => ['required', 'string', 'max:50'],
             'links.*.url' => ['required', 'url:http,https', 'max:255'],
+            ...$this->siteTextRules(),
         ]);
 
         $this->site->update([
@@ -65,11 +68,18 @@ class SettingsEditor extends Component
             'links' => array_map(fn (array $link): array => Arr::only($link, ['label', 'url']), $this->links),
         ]);
 
+        $this->saveSiteTexts();
+
         Flux::toast('Iestatījumi saglabāti.', variant: 'success');
     }
 
     public function render(): View
     {
-        return view('livewire.admin.settings-editor');
+        return view('livewire.admin.settings-editor', ['texts' => $this->editableSiteTexts()]);
+    }
+
+    protected function editableSiteTexts(): array
+    {
+        return [SiteText::NotFoundTitle, SiteText::NotFoundText];
     }
 }

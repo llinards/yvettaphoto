@@ -1,5 +1,5 @@
 <div>
-  <x-admin.header :title="$post->title" :back="route('admin.posts.index')" :view="route('news')" savable>
+  <x-admin.header :title="$post->title" :back="route('admin.posts.index')" :view="route('news.show', $post)" savable>
     <flux:switch wire:model="is_visible" label="Redzama vietnē" align="left"/>
   </x-admin.header>
 

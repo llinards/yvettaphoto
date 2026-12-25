@@ -14,7 +14,7 @@
     </x-admin.group>
 
     @if ($page->type->hasSections())
-      <x-admin.group title="Saturs" text="Lapa sastāv no sadaļām. Velc aiz roktura, lai mainītu to secību.">
+      <x-admin.group title="Saturs" text="Lapa sastāv no sadaļām. Velc aiz roktura, lai mainītu to secību. Ja uzreiz aiz attēla ir teksts, lielā ekrānā tie stāv blakus.">
         <div wire:sort="sort" class="space-y-5">
           @foreach ($sections as $section)
             <div wire:key="section-{{ $section->id }}" wire:sort:item="{{ $section->id }}" class="rounded-xl border border-zinc-200 bg-white p-4 sm:p-6">
@@ -51,6 +51,12 @@
             <flux:button size="sm" :icon="$type->icon()" wire:click="addSection('{{ $type->value }}')">{{ $type->label() }}</flux:button>
           @endforeach
         </div>
+      </x-admin.group>
+    @endif
+
+    @if ($siteTextFields)
+      <x-admin.group :title="$page->type === App\Enums\PageType::Contact ? 'Saziņas forma' : 'Uzraksti'">
+        <x-admin.site-texts :texts="$siteTextFields"/>
       </x-admin.group>
     @endif
 

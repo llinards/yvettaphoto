@@ -113,7 +113,7 @@ class ImportLegacyContent extends Command
         $content = DB::table('cvs')->value('content');
 
         if (filled($content)) {
-            Page::firstWhere('slug', 'cv')?->sections()->updateOrCreate(['type' => SectionType::Text], ['body' => $content]);
+            Page::firstWhere('slug', 'cv')?->sections()->updateOrCreate(['type' => SectionType::Text], ['body' => LegacyText::tidyCv($content)]);
         }
     }
 

@@ -1,14 +1,10 @@
-@extends('layouts.default', ['title' => $page->menuLabel()])
-@section('content')
-  @include('inc.navbar', ['index' => false])
-  <section>
-    <div class="container">
-      <div class="heading d-flex align-items-center justify-content-between">
-        <div class="underline"></div>
-        <h1 class="text-uppercase text-center main-header">{{ $page->title }}</h1>
-        <div class="underline"></div>
-      </div>
-      @include('inc.sections')
+<x-site.layout :title="$page->menuLabel()">
+  <article class="page-width pt-8 lg:pt-14">
+    <h1 class="page-title">{{ $page->title }}</h1>
+    <div class="mt-8 grid grid-cols-1 gap-y-14 lg:mt-14 lg:gap-y-20">
+      @foreach ($rows as $row)
+        <x-site.section-row :sections="$row"/>
+      @endforeach
     </div>
-  </section>
-@stop
+  </article>
+</x-site.layout>

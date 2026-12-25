@@ -8,16 +8,9 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "bootstrap": "^4.6.1",
-    "jquery": "^3.6.0",
     "laravel-vite-plugin": "^3.2.2",
-    "popper.js": "^1.16.1",
-    "sass": "^1.80.3",
+    "playwright": "~1.65.2",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6"
-  },
-  "dependencies": {
-    "fslightbox": "^3.4.1",
-    "masonry-layout": "^4.2.2"
   }
 }

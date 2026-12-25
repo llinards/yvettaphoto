@@ -116,12 +116,46 @@ it('deletes news with its photos', function () {
     assertModelMissing($photo);
 });
 
-it('shows visitors the newest news first, with text and photos', function () {
-    Post::factory()->create(['title' => 'Older news', 'published_at' => now()->subYear()]);
-    $post = Post::factory()->create(['title' => 'Newer news', 'body' => '<p>In the <em>gallery</em></p>', 'published_at' => '2026-03-05 12:00:00']);
-    Photo::factory()->for($post, 'model')->create(['file_name' => 'gallery.jpg']);
+it('lists the newest news first, by year, with a photo and the beginning of the text', function () {
+    Post::factory()->create(['title' => 'Older news', 'published_at' => '2025-11-12 12:00:00']);
+    $post = Post::factory()->create(['title' => 'Newer news', 'body' => '<p>In the <em>gallery</em></p><p>'.str_repeat('until late ', 30).'</p>', 'published_at' => '2026-03-05 12:00:00']);
+    Photo::factory()->for($post, 'model')->count(2)->sequence(['file_name' => 'gallery.jpg'], ['file_name' => 'poster.jpg'])->create();
 
     get('/news')
         ->assertSuccessful()
-        ->assertSeeInOrder(['Newer news', '<p>In the <em>gallery</em></p>', '05/03/2026', 'gallery-1600.webp', 'Older news'], false);
+        ->assertSeeInOrder(['2026', 'gallery-1600.webp', route('news.show', $post), 'Newer news', '5 March 2026', 'In the gallery until late', '…', 'Read more', '2025', 'Older news'])
+        ->assertDontSee('poster');
+});
+
+it('shows one news post with its whole text, all photos and other news', function () {
+    Post::factory()->count(4)->sequence(
+        ['title' => 'First', 'published_at' => '2023-01-01'],
+        ['title' => 'Second', 'published_at' => '2024-01-01'],
+        ['title' => 'Third', 'published_at' => '2025-01-01', 'body' => '<p>In the <em>gallery</em></p>'],
+        ['title' => 'Hidden', 'published_at' => '2024-06-01', 'is_visible' => false],
+    )->create();
+    Photo::factory()->for(Post::firstWhere('slug', 'third'), 'model')->count(2)->sequence(['file_name' => 'gallery.jpg'], ['file_name' => 'poster.jpg'])->create();
+
+    get('/news/third')
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Third', '1 January 2025', '<p>In the <em>gallery</em></p>', 'gallery-1600.webp', 'poster-1600.webp', 'More news', 'Second', 'First'], false)
+        ->assertDontSee('Hidden');
+    get('/news/first')->assertSeeInOrder(['More news', 'Third', 'Second']);
+});
+
+it('keeps hidden news from visitors but lets the admin look at it', function () {
+    $post = Post::factory()->create(['is_visible' => false]);
+
+    get(route('news.show', $post))->assertNotFound();
+
+    signIn();
+    get(route('news.show', $post))->assertSuccessful()->assertSee($post->title);
+});
+
+it('gives news with the same title different addresses and keeps them when the title changes', function () {
+    [$first, $second] = Post::factory()->count(2)->create(['title' => 'Upside down']);
+
+    $first->update(['title' => 'Something else']);
+
+    expect($first->slug)->toBe('upside-down')->and($second->slug)->toBe('upside-down-2');
 });

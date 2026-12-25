@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PageType;
+use App\Enums\SectionType;
 use App\Models\Page;
+use App\Models\Section;
 use App\Models\Site;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 
 /**
  * The pages the admin builds from sections. A signed-in admin can also open hidden ones.
@@ -16,10 +19,26 @@ class PageController extends Controller
     {
         abort_unless($page->type->hasSections() && ($page->is_visible || auth()->check()), 404);
 
-        return view($page->type === PageType::Contact ? 'pages.contact-me' : 'pages.page', [
+        $sections = $page->sections()->where('is_visible', true)->with(['cover' => fn ($photo) => $photo->ready()])->get();
+
+        return view($page->type === PageType::Contact ? 'pages.contact' : 'pages.page', [
+            'site' => Site::current(),
             'page' => $page,
-            'contactEmail' => Site::current()->contact_email,
-            'sections' => $page->sections()->where('is_visible', true)->with(['cover' => fn ($photo) => $photo->ready()])->get(),
+            'rows' => $this->rows($sections),
         ]);
+    }
+
+    /**
+     * An image and the text right after it share a row, every other section has its own.
+     *
+     * @param  Collection<int, Section>  $sections
+     * @return Collection<int, Collection<int, Section>>
+     */
+    private function rows(Collection $sections): Collection
+    {
+        return $sections->chunkWhile(fn (Section $section, int $key, Collection $row): bool => $section->type === SectionType::Text
+            && $row->count() === 1
+            && $row->first()?->type === SectionType::Image
+            && $row->first()->cover !== null)->map->values()->values();
     }
 }

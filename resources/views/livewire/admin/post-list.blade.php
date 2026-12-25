@@ -1,5 +1,5 @@
 <div>
-  <x-admin.header title="Ziņas" :view="route('news')">
+  <x-admin.header title="Ziņas" :view="route('news.index')">
     <x-admin.new-item button="Jauna ziņa" heading="Jauna ziņa" text="Apmeklētāji to neredz, kamēr neieslēdz “Redzama vietnē”." label="Virsraksts"/>
   </x-admin.header>
 

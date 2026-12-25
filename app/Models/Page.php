@@ -61,7 +61,7 @@ class Page extends Model
      */
     protected function reservedSlugs(): array
     {
-        return ['admin', 'build', 'forgot-password', 'home', 'img', 'login', 'logout', 'portfolio', 'preview', 'reset-password', 'send-email', 'sitemap', 'storage', 'up', 'user'];
+        return ['admin', 'build', 'forgot-password', 'home', 'img', 'login', 'logout', 'portfolio', 'reset-password', 'sitemap', 'storage', 'up', 'user'];
     }
 
     /**

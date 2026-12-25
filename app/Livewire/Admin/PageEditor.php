@@ -4,7 +4,9 @@ namespace App\Livewire\Admin;
 
 use App\Enums\PageType;
 use App\Enums\SectionType;
+use App\Enums\SiteText;
 use App\Livewire\Admin\Concerns\CleansInput;
+use App\Livewire\Admin\Concerns\EditsSiteTexts;
 use App\Models\Page;
 use App\Models\Section;
 use App\Support\Reorder;
@@ -14,7 +16,7 @@ use Livewire\Component;
 
 class PageEditor extends Component
 {
-    use CleansInput;
+    use CleansInput, EditsSiteTexts;
 
     public Page $page;
 
@@ -88,7 +90,20 @@ class PageEditor extends Component
 
     public function render(): View
     {
-        return view('livewire.admin.page-editor', ['sections' => $this->page->sections()->get()])->title($this->page->title);
+        return view('livewire.admin.page-editor', [
+            'sections' => $this->page->sections()->get(),
+            'siteTextFields' => $this->editableSiteTexts(),
+        ])->title($this->page->title);
+    }
+
+    protected function editableSiteTexts(): array
+    {
+        return match ($this->page->type) {
+            PageType::Portfolio => [SiteText::NextSeries],
+            PageType::News => [SiteText::ReadMore, SiteText::MoreNews],
+            PageType::Contact => [SiteText::ContactOr, SiteText::ContactName, SiteText::ContactEmail, SiteText::ContactMessage, SiteText::ContactSend, SiteText::ContactThanks],
+            default => [],
+        };
     }
 
     private function store(): void
@@ -98,6 +113,7 @@ class PageEditor extends Component
             'menu_title' => ['nullable', 'string', 'max:50'],
             'search_description' => ['nullable', 'string', 'max:300'],
             'texts.*.label' => ['nullable', 'string', 'max:50'],
+            ...$this->siteTextRules(),
         ]);
 
         $this->page->update([
@@ -113,6 +129,8 @@ class PageEditor extends Component
             'body_lv' => $this->htmlOrNull($this->texts[$section->id]['body_lv'] ?? null),
             'is_visible' => $this->texts[$section->id]['is_visible'] ?? true,
         ]));
+
+        $this->saveSiteTexts();
     }
 
     private function loadTexts(Section $section): void

@@ -2,28 +2,20 @@
 
 @php
   $isLight = $overPhoto && $site->cover_tone === App\Enums\CoverTone::Light;
-  $links = $menu->map(fn ($page) => [
-    'label' => $page->menuLabel(),
-    'isHome' => $page->type === App\Enums\PageType::Home,
-    'url' => match ($page->type) {
-      App\Enums\PageType::Home => route('preview.home'),
-      App\Enums\PageType::Portfolio => route('preview.portfolio'),
-      default => $page->url(),
-    },
-  ]);
+  $isCurrent = fn ($page) => str_starts_with(url()->current().'/', $page->url().'/');
 @endphp
 
 <header @class(['page-width flex items-center justify-between gap-8 py-5 lg:py-7', 'absolute inset-x-0 top-0 z-10' => $overPhoto, 'text-white' => $isLight])>
-  <a href="{{ route('preview.home') }}" class="shrink-0">
+  <a href="{{ route('home') }}" wire:navigate.hover class="shrink-0">
     <x-site.logo :$site alt="Yvetta Photo, home" @class(['h-12 lg:h-14', 'brightness-0 invert' => $isLight])/>
   </a>
 
   <nav aria-label="Main" class="max-lg:hidden">
     <ul class="flex gap-x-8 text-[0.9375rem] xl:gap-x-10">
-      @foreach ($links->where('isHome', false) as $link)
+      @foreach ($menu->where('type', '!=', App\Enums\PageType::Home) as $page)
         <li>
-          <a href="{{ $link['url'] }}" @if (str_starts_with(url()->current(), $link['url'])) aria-current="page" @endif
-             class="block py-2 underline decoration-transparent decoration-1 underline-offset-8 transition-colors hover:decoration-current aria-[current]:decoration-current">{{ $link['label'] }}</a>
+          <a href="{{ $page->url() }}" wire:navigate.hover @if ($isCurrent($page)) aria-current="page" @endif
+             class="block py-2 underline decoration-transparent decoration-1 underline-offset-8 transition-colors hover:decoration-current aria-[current]:decoration-current">{{ $page->menuLabel() }}</a>
         </li>
       @endforeach
     </ul>
@@ -42,8 +34,8 @@
     </div>
     <nav aria-label="Main" class="mt-10">
       <ul>
-        @foreach ($links as $link)
-          <li><a href="{{ $link['url'] }}" class="title block py-3 text-xl">{{ $link['label'] }}</a></li>
+        @foreach ($menu as $page)
+          <li><a href="{{ $page->url() }}" wire:navigate class="title block py-3 text-xl">{{ $page->menuLabel() }}</a></li>
         @endforeach
       </ul>
     </nav>

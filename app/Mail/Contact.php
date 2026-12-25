@@ -4,26 +4,30 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * A visitor's message. Answering it writes to the visitor.
+ */
 class Contact extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
     public function __construct(public string $name, public string $email, public string $body) {}
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
-    public function build()
+    public function envelope(): Envelope
     {
-        return $this->subject('Jauna ziņa no yvettaphoto.com')->view('layouts.email-template');
+        return new Envelope(
+            replyTo: [new Address($this->email, $this->name)],
+            subject: 'Jauna ziņa no yvettaphoto.com',
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(view: 'mail.contact');
     }
 }

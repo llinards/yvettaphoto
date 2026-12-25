@@ -1,20 +1,18 @@
-<!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+{{-- Shown while the site is being updated, so it uses neither the database nor the built styles. --}}
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <title>YVETTA PHOTO</title>
-  @vite('resources/sass/app.scss')
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ config('app.name') }}</title>
+  <style>
+    body { display: grid; min-height: 100svh; margin: 0; place-content: center; justify-items: center; gap: 2rem; padding: 1.5rem; box-sizing: border-box; color: #231f20; font: 300 1.125rem/1.6 ui-sans-serif, system-ui, sans-serif; text-align: center; }
+    img { width: 11rem; height: auto; }
+    p { margin: 0; }
+  </style>
 </head>
 <body>
-<section class="d-flex justify-content-center align-items-center flex-column mx-2 maintenance-page">
-  <div class="text-center mb-2">
-    <img src="../img/logo-black.png" class="img-fluid w-25" alt="YVETTA PHOTO logo">
-  </div>
-  <h2 class="fw-bold text-center text-uppercase">Maintenance!</h2>
-  <h3 class="fw-bold text-center">We'll be right back!</h3>
-</section>
+  <img src="/img/logo-black.png" width="1007" height="578" alt="Yvetta Photo">
+  <p>The site is being updated. Please come back in a few minutes.</p>
 </body>
 </html>

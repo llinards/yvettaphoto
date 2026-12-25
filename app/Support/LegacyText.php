@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +25,35 @@ final class LegacyText
             ->value();
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * The old CV lined entries of the same year up with spaces. Here they are a list under their year, and bold lines are headings.
+     */
+    public static function tidyCv(?string $html): ?string
+    {
+        preg_match_all('~<p>(.*?)</p>~s', (string) self::tidy($html), $matches);
+
+        $isHeading = fn (string $line): bool => preg_match('~^<strong>.*</strong>$~s', $line) === 1;
+        $hasYear = fn (string $line): bool => preg_match('~^\d{4} ~', $line) === 1;
+
+        $cv = collect($matches[1])->chunkWhile(fn (string $line): bool => ! $isHeading($line))->map(function (Collection $chapter) use ($isHeading, $hasYear): string {
+            [$headings, $entries] = $chapter->partition($isHeading);
+            $heading = $headings->map(fn (string $line): string => '<h3>'.Str::between($line, '<strong>', '</strong>').'</h3>')->implode('');
+
+            if ($entries->every($hasYear)) {
+                return $heading.$entries->map(fn (string $line): string => "<p>{$line}</p>")->implode('');
+            }
+
+            return $heading.$entries->chunkWhile(fn (string $line): bool => ! $hasYear($line))->map(function (Collection $entries) use ($hasYear): string {
+                $year = $hasYear($entries->first()) ? Str::before($entries->first(), ' ') : '';
+                $items = $entries->map(fn (string $line): string => '<li><p>'.Str::chopStart($line, "{$year} ").'</p></li>')->implode('');
+
+                return ($year === '' ? '' : "<p>{$year}</p>")."<ul>{$items}</ul>";
+            })->implode('');
+        })->implode('');
+
+        return $cv === '' ? null : $cv;
     }
 
     /**

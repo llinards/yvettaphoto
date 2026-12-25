@@ -55,10 +55,9 @@ it('imports series, news, photos and the home cover', function () {
     expect(Storage::disk('legacy')->allFiles())->toHaveCount(5);
 });
 
-it('separates English from Latvian and moves the CV to its page', function () {
+it('separates English from Latvian', function () {
     oldSite();
     DB::table('categories')->update(['name' => 'Spring / Pavasaris', 'description' => '<p>EN</p><p>Light</p><p>LV</p><p>Gaisma</p>']);
-    DB::table('cvs')->insert(['content' => '<p>2026 Imagined</p>']);
 
     artisan('import:legacy')->assertSuccessful();
 
@@ -67,7 +66,18 @@ it('separates English from Latvian and moves the CV to its page', function () {
         ->title_lv->toBe('Pavasaris')
         ->description->toContain('Light')->not->toContain('Gaisma')
         ->description_lv->toBe('<p>Gaisma</p>');
-    expect(Page::firstWhere('slug', 'cv')->sections()->sole()->body)->toBe('<p>2026 Imagined</p>');
+});
+
+it('moves the CV to its page and turns lines indented with spaces into lists by year', function () {
+    oldSite();
+    DB::table('cvs')->insert(['content' => '<p><strong>Exhibitions</strong></p><p>2025 Shades of Red</p><p>&nbsp; &nbsp; &nbsp;Shades of Blue 2025 Juried&nbsp;</p><p>2024&nbsp;Praxis</p><p><strong>Book</strong></p><p>2022 Tree</p><p>2022 Colors</p>']);
+
+    artisan('import:legacy')->assertSuccessful();
+
+    expect(Page::firstWhere('slug', 'cv')->sections()->sole()->body)->toBe(
+        '<h3>Exhibitions</h3><p>2025</p><ul><li><p>Shades of Red</p></li><li><p>Shades of Blue 2025 Juried</p></li></ul><p>2024</p><ul><li><p>Praxis</p></li></ul>'
+        .'<h3>Book</h3><p>2022 Tree</p><p>2022 Colors</p>'
+    );
 });
 
 it('changes nothing when it runs again', function () {

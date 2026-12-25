@@ -18,5 +18,9 @@
         <flux:input wire:model="intro" label="Ievada teikums"/>
       </div>
     </x-admin.group>
+
+    <x-admin.group title="Zem titulbildes" text="Tur redzamas trīs jaunākās sērijas un jaunākā ziņa.">
+      <x-admin.site-texts :$texts/>
+    </x-admin.group>
   </div>
 </div>

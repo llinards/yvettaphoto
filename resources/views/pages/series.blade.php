@@ -1,75 +1,48 @@
-@extends('layouts.default', ['title' => $series->fullTitle()])
-@section('content')
-  @include('inc.navbar', ['index' => false, 'photos' => true])
-  <section id="photos">
-    <div class="container">
-      <div class="heading d-flex align-items-center justify-content-between">
-        <div class="underline"></div>
-        <h1 class="text-uppercase text-center main-header">
-          {{ $series->fullTitle() }}
-        </h1>
-        <div class="underline"></div>
-      </div>
-      @if(isset($series->description))
-        <div class="row mx-auto">
-          <div class="lead main-text">
-            {!! $series->description !!}
-            @if ($series->description_lv)
-              <hr>
-              <div lang="lv">{!! $series->description_lv !!}</div>
-            @endif
-          </div>
-        </div>
+@php($openerIsUpright = $opener && $opener->ratio() < 1.05)
+
+<x-site.layout :title="$series->fullTitle()">
+  <article class="page-width pt-8 max-md:px-0 lg:pt-14">
+    <h1 class="page-title max-md:px-edge"><x-site.series-title :$series/></h1>
+
+    <div @class(['mt-8 grid gap-x-16 gap-y-12 lg:mt-12', 'lg:grid-cols-2 lg:items-end' => $openerIsUpright && ! $series->description_lv])>
+      @if ($opener)
+        <button type="button" data-photo aria-label="View photo 1 full screen" class="block cursor-zoom-in" style="width: min(100%, {{ $opener->ratio() }} * 84svh, {{ $opener->width }}px)">
+          <x-photo :photo="$opener" sizes="(min-width: 1440px) 1200px, 100vw" fetchpriority="high" class="h-auto w-full" wire:transition.navigate="series-{{ $series->id }}"/>
+        </button>
       @endif
-      <div class="row pt-3 grid mx-auto">
-        <div class="grid-sizer"></div>
-        @foreach($photos as $photo)
-          <div class="grid-item">
-            <a
-              data-fslightbox="series"
-              href="{{ $photo->webUrl() }}" data-type="image"
-            >
-              <x-photo :photo="$photo" sizes="(min-width: 992px) 340px, (min-width: 576px) 50vw, 100vw" class="img-fluid gallery-image"/>
-            </a>
-            @if(isset($photo->title))
-              <div class="img-title mt-2">
-                <h5 class="main-header text-center text-uppercase">{{ $photo->title }}</h5>
-              </div>
-            @endif
-          </div>
-        @endforeach
+      <div @class(['grid gap-x-16 gap-y-10 max-md:px-edge', 'lg:grid-cols-2' => $series->description_lv])>
+        <div class="statement max-w-[65ch]">{!! $series->description !!}</div>
+        @if ($series->description_lv)
+          <div class="statement max-w-[65ch]" lang="lv">{!! $series->description_lv !!}</div>
+        @endif
       </div>
     </div>
-  </section>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const grid = document.querySelector('.grid');
 
-      if (!grid) {
-        console.warn('Grid element not found');
-        return;
-      }
+    <div class="mt-14 grid gap-3 md:gap-6 lg:mt-24">
+      @php($number = 1)
+      @foreach ($rows as $row)
+        <div @class(['hang-row', 'md:my-10 lg:my-16' => $row->photos->count() === 1, 'justify-self-end' => $loop->even]) style="--ratio: {{ $row->ratio() }}; --native: {{ $row->nativeWidth() }}">
+          @foreach ($row->photos as $photo)
+            <button type="button" data-photo aria-label="View photo {{ ++$number }} full screen" class="block cursor-zoom-in" style="--photo-ratio: {{ $photo->ratio() }}">
+              <x-photo :photo="$photo" :sizes="$row->sizesFor($photo)" loading="lazy" class="h-auto w-full"/>
+            </button>
+          @endforeach
+        </div>
+      @endforeach
+    </div>
+  </article>
 
-      const galleryImages = document.querySelectorAll('.gallery-image');
-      let loadedCount = 0;
+  @if ($next)
+    <nav aria-label="{{ $site->text(App\Enums\SiteText::NextSeries) }}" class="page-width mt-24 lg:mt-36">
+      <a href="{{ route('portfolio.show', $next) }}" wire:navigate.hover class="group grid items-center gap-x-16 gap-y-6 sm:grid-cols-2">
+        <x-photo :photo="$next->cover" sizes="(min-width: 640px) 45vw, 92vw" loading="lazy" class="aspect-[3/2] w-full max-w-[600px] object-cover" style="object-position: {{ $next->cover?->focus() }}" wire:transition.navigate="series-{{ $next->id }}"/>
+        <span>
+          <span class="text-slate">{{ $site->text(App\Enums\SiteText::NextSeries) }}</span>
+          <span class="title mt-2 block text-2xl underline decoration-transparent decoration-1 underline-offset-8 transition-colors group-hover:decoration-current lg:text-3xl"><x-site.series-title :series="$next"/></span>
+        </span>
+      </a>
+    </nav>
+  @endif
 
-      galleryImages.forEach((image) => {
-        image.addEventListener('load', () => {
-          loadedCount++;
-          if (loadedCount === galleryImages.length) {
-            new Masonry(grid, {
-              itemSelector: '.grid-item',
-              columnWidth: '.grid-sizer',
-              gutter: 35,
-              percentPosition: true
-            });
-          }
-        });
-
-        if (image.complete) {
-          image.dispatchEvent(new Event('load'));
-        }
-      });
-    });
-  </script>
-@endsection
+  <x-site.viewer :$photos :title="$series->fullTitle()"/>
+</x-site.layout>

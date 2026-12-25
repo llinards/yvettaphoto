@@ -1,7 +1,9 @@
 @import 'tailwindcss' source(none);
 @source '../views/components/site';
 @source '../views/components/photo.blade.php';
-@source '../views/preview';
+@source '../views/pages';
+@source '../views/errors';
+@source '../views/livewire/contact-form.blade.php';
 @source '../js/site.js';
 
 @theme {
@@ -10,6 +12,7 @@
   --color-ink: #231f20; /* The black of the logo. */
   --color-slate: #69676b;
   --color-mist: #e9e7e6;
+  --color-error: #b3261e;
   --color-accent: var(--accent, var(--color-ink)); /* Links. Set in the admin. */
 
   --spacing-edge: clamp(1.25rem, 4vw, 4rem);
@@ -62,8 +65,52 @@
   overflow-wrap: anywhere;
   line-height: 1.8;
 
-  & p + p {
+  & > * + * {
     margin-top: 1.1em;
+  }
+
+  & strong {
+    font-weight: 600;
+  }
+
+  & :is(h1, h2, h3) {
+    font-size: 1.0625rem;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    text-transform: uppercase;
+
+    &:not(:first-child) {
+      margin-top: 2.5em;
+    }
+
+    & strong {
+      font-weight: inherit;
+    }
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & :is(ul, ol) {
+    padding-left: 1.25em;
+
+    p + & {
+      margin-top: 0.4em;
+    }
+  }
+
+  & li + li {
+    margin-top: 0.4em;
+  }
+
+  & blockquote {
+    padding-left: 1.25em;
+    border-left: 1px solid var(--color-slate);
   }
 
   & a {
@@ -155,11 +202,11 @@
 }
 
 /* The photo a visitor picks travels to its place on the next page. Everything else stays still. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
+::view-transition {
+  pointer-events: none; /* Clicks reach the page while it is still moving. */
+}
 
+@media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*) {
     animation-duration: 450ms;
     animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
