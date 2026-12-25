@@ -8,6 +8,10 @@
           <div class="card-header">{{ __('Login') }}</div>
 
           <div class="card-body">
+            @if (session('status'))
+              <div class="alert alert-success" role="status">{{ session('status') }}</div>
+            @endif
+
             <form method="POST" action="{{ route('login') }}">
               @csrf
 
@@ -59,11 +63,9 @@
                     {{ __('Login') }}
                   </button>
 
-                  @if (Route::has('password.request'))
-                    <a class="btn btn-link" href="{{ route('password.request') }}">
-                      {{ __('Forgot Your Password?') }}
-                    </a>
-                  @endif
+                  <a class="btn btn-link" href="{{ route('password.request') }}">
+                    {{ __('Forgot Your Password?') }}
+                  </a>
                 </div>
               </div>
             </form>

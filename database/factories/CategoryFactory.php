@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Category;
+use App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -11,16 +11,16 @@ use Illuminate\Support\Str;
  */
 class CategoryFactory extends Factory
 {
-  /**
-   * @return array<string, mixed>
-   */
-  public function definition(): array
-  {
-    return [
-      'name' => fake()->unique()->words(2, true),
-      'category_slug' => fn (array $attributes) => Str::slug($attributes['name']),
-      'description' => fake()->paragraph(),
-      'cover_photo_url' => Str::random(40).'.jpg',
-    ];
-  }
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'name' => fake()->unique()->words(2, true),
+            'category_slug' => fn (array $attributes) => Str::slug($attributes['name']),
+            'description' => fake()->paragraph(),
+            'cover_photo_url' => Str::random(40).'.jpg',
+        ];
+    }
 }

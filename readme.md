@@ -4,7 +4,7 @@
 
 <h4>Stack</h4>
 
-> Laravel 10 <br />
+> Laravel 13 <br />
 > Bootstrap 4<br />
 
 

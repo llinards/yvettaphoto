@@ -8,25 +8,22 @@ use Illuminate\Queue\SerializesModels;
 
 class Contact extends Mailable
 {
-  use Queueable, SerializesModels;
+    use Queueable, SerializesModels;
 
-  /**
-   * Create a new message instance.
-   *
-   * @return void
-   */
-  public function __construct(public string $name, public string $email, public string $body)
-  {
+    /**
+     * Create a new message instance.
+     *
+     * @return void
+     */
+    public function __construct(public string $name, public string $email, public string $body) {}
 
-  }
-
-  /**
-   * Build the message.
-   *
-   * @return $this
-   */
-  public function build()
-  {
-    return $this->subject('Jauna ziņa no yvettaphoto.com')->view('layouts.email-template');
-  }
+    /**
+     * Build the message.
+     *
+     * @return $this
+     */
+    public function build()
+    {
+        return $this->subject('Jauna ziņa no yvettaphoto.com')->view('layouts.email-template');
+    }
 }

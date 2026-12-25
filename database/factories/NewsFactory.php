@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\News;
+use App\Models\News;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -10,14 +10,14 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class NewsFactory extends Factory
 {
-  /**
-   * @return array<string, mixed>
-   */
-  public function definition(): array
-  {
-    return [
-      'title' => fake()->sentence(),
-      'description' => fake()->paragraph(),
-    ];
-  }
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'title' => fake()->sentence(),
+            'description' => fake()->paragraph(),
+        ];
+    }
 }

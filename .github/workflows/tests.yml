@@ -1,4 +1,4 @@
-name: tests
+name: checks
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  pest:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,5 +24,9 @@ jobs:
       - run: cp .env.example .env
 
       - run: php artisan key:generate
+
+      - run: vendor/bin/pint --test
+
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - run: vendor/bin/pest --ci
