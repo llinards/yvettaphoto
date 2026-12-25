@@ -100,6 +100,8 @@ it('sends a message and thanks the visitor without leaving the page', function (
     visit('/')->resize(1280, 800)
         ->click('header > nav a[href$="/contact-me"]')
         ->assertPathIs('/contact-me')
+        ->assertSeeIn('main a[data-mailto]', 'info@yvettaphoto.com')
+        ->assertAttribute('main a[data-mailto]', 'href', 'mailto:info@yvettaphoto.com')
         ->click('Send')
         ->assertSee('Please write your name.')
         ->assertVisible('[data-or]')

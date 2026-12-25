@@ -3,7 +3,7 @@
     <h1 class="page-title">{{ $page->title }}</h1>
     <div class="group mt-8 grid gap-x-16 gap-y-10 lg:mt-14 lg:justify-start lg:grid-cols-[fit-content(40%)_auto_minmax(0,42rem)] xl:gap-x-24">
       <div class="grid content-start gap-y-10">
-        <p><a href="mailto:{{ $site->contact_email }}" class="quiet-link text-lg lg:text-xl">{{ $site->contact_email }}</a></p>
+        <p>{!! App\Support\HiddenEmail::in('<a href="mailto:'.e($site->contact_email).'" class="quiet-link text-lg lg:text-xl">'.e($site->contact_email).'</a>') !!}</p>
         @foreach ($rows as $row)
           @foreach ($row as $section)
             <x-site.section-row :sections="collect([$section])"/>

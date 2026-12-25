@@ -31,13 +31,13 @@ final class RichText
      */
     public static function forPage(?string $html): string
     {
-        return (string) preg_replace_callback(
+        return HiddenEmail::in((string) preg_replace_callback(
             '~<(p|li|h\d|blockquote)(\s[^>]*)?>(.*?)</\1>~s',
             fn (array $block): string => Language::of($block[3]) === 'lv'
                 ? "<{$block[1]}{$block[2]} lang=\"lv\">{$block[3]}</{$block[1]}>"
                 : $block[0],
             self::withLinks($html),
-        );
+        ));
     }
 
     /**

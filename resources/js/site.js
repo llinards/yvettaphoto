@@ -83,10 +83,19 @@ const startViewer = (viewer, signal) => {
   addEventListener('resize', () => viewer.open && show(current, 'instant'), {signal});
 };
 
+/** Email addresses arrive scrambled, so that address collectors don't find them. */
+const showEmails = () => {
+  document.querySelectorAll('[data-email]').forEach((text) => text.replaceWith(atob(text.dataset.email)));
+  document.querySelectorAll('[data-mailto]').forEach((link) => {
+    link.href = `mailto:${atob(link.dataset.mailto)}`;
+  });
+};
+
 // Pages open without a reload, so each new page starts its own viewer and the last page's one is let go.
 let leaving = new AbortController();
 
 document.addEventListener('livewire:navigated', () => {
+  showEmails();
   leaving.abort();
   leaving = new AbortController();
 

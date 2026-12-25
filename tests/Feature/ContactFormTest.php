@@ -4,6 +4,9 @@ use App\Livewire\ContactForm;
 use App\Mail\Contact;
 use App\Models\Site;
 use Database\Seeders\SiteContentSeeder;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -27,6 +30,11 @@ function contactForm(array $changes = []): Testable
         'trap.valid_from' => (string) EncryptedTime::create(now()->subSecond()),
         ...$changes,
     ]);
+}
+
+function visitFrom(string $ip): void
+{
+    app()->rebinding('request', fn (Application $app, Request $request) => $request->server->set('REMOTE_ADDR', $ip));
 }
 
 it('sends the message to the site mailbox and thanks the visitor', function () {
@@ -80,7 +88,7 @@ it('tells the visitor when sending fails and keeps the message', function () {
     Mail::shouldReceive('to')->andThrow(new RuntimeException('Mail server is down'));
 
     contactForm()->call('send')
-        ->assertSee('The message could not be sent. Please write to info@yvettaphoto.com instead.')
+        ->assertSee('The message could not be sent. Please use the email address on this page instead.')
         ->assertSet('message', 'Is "Uncontrolled" available as a print?');
 });
 
@@ -91,17 +99,63 @@ it('includes the spam trap in the form', function () {
     get('/contact-me')->assertSeeLivewire(ContactForm::class)->assertSee('name="valid_from"', false)->assertSee('name="my_name_', false);
 });
 
-it('drops messages caught by the spam trap', function (Closure $changes) {
+it('drops messages caught by the spam trap, logs why and tells a person what to do', function (Closure $changes) {
     Mail::fake();
+    Log::spy();
 
-    contactForm($changes())->call('send')->assertForbidden();
+    contactForm($changes())->call('send')
+        ->assertSee('Please wait a few seconds and send it again, or use the email address on this page.')
+        ->assertSet('message', 'Is "Uncontrolled" available as a print?');
 
     Mail::assertNothingSent();
+    Log::shouldHaveReceived('notice')->once()->with('Contact form message blocked', ['reason' => 'spam trap', 'ip' => '127.0.0.1']);
 })->with([
     'trap field filled in' => [fn () => ['trap.my_name' => 'Bot']],
+    'trap fields missing' => [fn () => ['trap.valid_from' => null]],
     'sent too quickly' => [fn () => ['trap.valid_from' => (string) EncryptedTime::create(now()->addSeconds(3))]],
     'time stamp forged' => [fn () => ['trap.valid_from' => 'forged']],
 ]);
+
+it('lets one visitor send five messages in an hour', function () {
+    Mail::fake();
+    Log::spy();
+
+    foreach (range(1, 5) as $ignored) {
+        contactForm()->call('send')->assertHasNoErrors();
+    }
+
+    contactForm()->call('send')->assertSee('You have sent several messages already. Please try again in an hour, or use the email address on this page.');
+    Mail::assertSentCount(5);
+    Log::shouldHaveReceived('notice')->once()->with('Contact form message blocked', ['reason' => 'too many messages', 'ip' => '127.0.0.1']);
+
+    visitFrom('203.0.113.7');
+    contactForm()->call('send')->assertHasNoErrors();
+    Mail::assertSentCount(6);
+
+    visitFrom('127.0.0.1');
+    $this->travel(61)->minutes();
+    contactForm()->call('send')->assertHasNoErrors();
+    Mail::assertSentCount(7);
+});
+
+it('does not count messages that still need a correction', function () {
+    Mail::fake();
+
+    foreach (range(1, 6) as $ignored) {
+        contactForm(['email' => 'not-an-address'])->call('send')->assertHasErrors('email');
+    }
+
+    contactForm()->call('send')->assertHasNoErrors();
+    Mail::assertSentCount(1);
+});
+
+it('keeps the email address out of the page source but readable without scripts', function () {
+    fakePhotoDisks();
+    seed(SiteContentSeeder::class);
+
+    get('/contact-me')->assertDontSee('info@yvettaphoto.com')->assertSee('info [at] yvettaphoto.com')->assertSee('data-mailto="'.base64_encode('info@yvettaphoto.com').'"', false);
+    get('/purchase')->assertDontSee('info@yvettaphoto.com')->assertSee('data-mailto="'.base64_encode('info@yvettaphoto.com').'">here</a>', false);
+});
 
 it('no longer accepts messages sent straight to the old address without the form', function () {
     Mail::fake();

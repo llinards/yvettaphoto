@@ -141,7 +141,7 @@ it('keeps links to this site in the same tab and opens other sites in a new one'
     get('/news/exhibition-in-riga')
         ->assertSee('<a href="/portfolio/spring" wire:navigate.hover>Series</a>', false)
         ->assertSee('<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener">Gallery</a>', false)
-        ->assertSee('<a href="mailto:info@example.com">Mail</a>', false);
+        ->assertSee('<a data-mailto="'.base64_encode('info@example.com').'">Mail</a>', false);
 });
 
 it('lists every visible page with its photos in the sitemap', function () {

@@ -20,7 +20,7 @@ it('opens every public page', function (string $url, string $heading) {
     'bio' => ['/bio', 'Iveta Lazdina is a Latvian fine art photographer'],
     'artist statement' => ['/artist-statement', 'The Artist Statement'],
     'cv' => ['/cv', 'CV'],
-    'contact me' => ['/contact-me', 'info@yvettaphoto.com'],
+    'contact me' => ['/contact-me', 'info [at] yvettaphoto.com'],
 ]);
 
 it('shows the not found page with the menu for an unknown address', function () {
